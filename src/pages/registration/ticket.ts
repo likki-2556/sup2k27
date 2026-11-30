@@ -4,6 +4,8 @@
  * pass pipeline exists; everything else (SVG path, PNG drawing) keeps working on the same boolean matrix.
  */
 
+import { UPI_ID } from '../../data/payment';
+
 export type TicketData = { reference: string; name: string; college: string; pass: string; valid: string; fee: number };
 
 const N = 25; // QR version 2 grid size
@@ -109,8 +111,8 @@ export async function downloadTicket(t: TicketData): Promise<void> {
   m.forEach((row, r) => row.forEach((on, c) => { if (on) ctx.fillRect(qx + (c + 2) * cell, qy + (r + 2) * cell, cell, cell); }));
   ctx.textAlign = 'center'; ctx.fillStyle = '#bfa98c'; ctx.font = `500 24px ${head}`;
   ctx.fillText('SAMPLE QR · NOT VALID FOR ENTRY YET', W / 2, qy + box + 56);
-  ctx.font = `26px ${body}`;
-  ctx.fillText('Not yet confirmed. The organisers will announce payment.', W / 2, qy + box + 100);
+  ctx.font = `22px ${body}`;
+  ctx.fillText(`Pay Rs. ${t.fee} by UPI to ${UPI_ID} with ${t.reference} in the note.`, W / 2, qy + box + 100);
 
   const blob = await new Promise<Blob | null>(res => cv.toBlob(res, 'image/png'));
   if (!blob) throw new Error('Could not create the ticket image');
