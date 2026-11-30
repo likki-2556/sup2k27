@@ -1,29 +1,19 @@
-// import { Link } from "react-router-dom";
-import styles from "./ComingSoon.module.scss";
-import { useContext } from "react";
-import { navContext } from "../../App";
+import { Helmet } from 'react-helmet';
+import PageShell from '../../site/PageShell';
+import { useGo } from '../../site/nav';
 
-const ComingSoon: React.FC = () => {
-
-  const { goToPage } = useContext(navContext);
-
+export default function ComingSoon() {
+  const go = useGo();
   return (
-    <div className={styles.comingSoon}>
-      <div className={styles.overlay}></div>
-      <div className={styles.content}>
-        <h3>Coming Soon</h3>
-        <p>The page you are looking for is still under construction.</p>
-        <div className={styles.buttons}>
-          <span onClick={() => goToPage && goToPage("/")} className={styles.btn}>
-            Go Home
-          </span>
-          <span onClick={() => goToPage && goToPage("/events")} className={`${styles.btn} ${styles.secondary}`}>
-            Explore Events
-          </span>
+    <PageShell kanji="迷" eyebrow="Page not found" title={<>This path <span className="gold">ends here</span></>}
+      lede="The page you asked for doesn’t exist, or hasn’t opened yet.">
+      <Helmet><title>Not found | SUPRAGNA 2K27</title><meta name="robots" content="noindex" /></Helmet>
+      <section className="sp-section" style={{ paddingTop: 0 }}>
+        <div className="wrap h-actions">
+          <a className="btn" href="/" onClick={go('/')}>Back to home</a>
+          <a className="btn ghost" href="/events" onClick={go('/events')}>See all events</a>
         </div>
-      </div>
-    </div>
+      </section>
+    </PageShell>
   );
-};
-
-export default ComingSoon;
+}

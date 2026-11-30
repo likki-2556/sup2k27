@@ -1,0 +1,651 @@
+[
+  {
+    "title": "Highly coupled module cluster (15 modules)",
+    "source": "cycles",
+    "description": "15 modules reference each other mutually. In an autoloaded codebase (e.g. Rails) this is expected — constant references between directories resolve lazily, so this is not a load-order cycle. Treat it as an overall coupling-density signal, not a defect to break.",
+    "confidence": 1,
+    "evidence": [
+      {
+        "fact": "src",
+        "detail": "module \"src\" is part of the cluster",
+        "fact_id": "3de4d87aee449730f580f3e810428fe9"
+      },
+      {
+        "fact": "src/pages/aboutus",
+        "detail": "module \"src/pages/aboutus\" is part of the cluster",
+        "fact_id": "d36852162b955a897aeded3ec3de0dfa"
+      },
+      {
+        "fact": "src/pages/aboutus/components/AboutText",
+        "detail": "module \"src/pages/aboutus/components/AboutText\" is part of the cluster",
+        "fact_id": "d0f72729ffb778b4980ee1690590f114"
+      },
+      {
+        "fact": "src/pages/aboutus/components/SocialLinks",
+        "detail": "module \"src/pages/aboutus/components/SocialLinks\" is part of the cluster",
+        "fact_id": "22c9d9be9a7931b79c708cc203073392"
+      },
+      {
+        "fact": "src/pages/brochure",
+        "detail": "module \"src/pages/brochure\" is part of the cluster",
+        "fact_id": "f68a6c8de460e8a7f90ce007756eb744"
+      },
+      {
+        "fact": "src/pages/comingSoon",
+        "detail": "module \"src/pages/comingSoon\" is part of the cluster",
+        "fact_id": "6ec3a0b5a5cb196a3c7c1f7116b5f882"
+      },
+      {
+        "fact": "src/pages/components/backButton",
+        "detail": "module \"src/pages/components/backButton\" is part of the cluster",
+        "fact_id": "fd705b9cd5002b6df5a85db520321ec7"
+      },
+      {
+        "fact": "src/pages/components/navbar",
+        "detail": "module \"src/pages/components/navbar\" is part of the cluster",
+        "fact_id": "5bffc78e53bb0bed35f029e09f61cc8c"
+      },
+      {
+        "fact": "src/pages/contact",
+        "detail": "module \"src/pages/contact\" is part of the cluster",
+        "fact_id": "ab7d41fb9bbedee02b201fa3aa666bcc"
+      },
+      {
+        "fact": "src/pages/events",
+        "detail": "module \"src/pages/events\" is part of the cluster",
+        "fact_id": "345df3ab3c3fda5d961ca8994da11d6e"
+      },
+      {
+        "fact": "src/pages/gallery",
+        "detail": "module \"src/pages/gallery\" is part of the cluster",
+        "fact_id": "af17fcf21451ad9e9e5b673025d75c14"
+      },
+      {
+        "fact": "src/pages/landingRevamp",
+        "detail": "module \"src/pages/landingRevamp\" is part of the cluster",
+        "fact_id": "39018e841c09c28598438c14cc92dcd7"
+      }
+    ],
+    "suggested_actions": [
+      "Look for a few high-traffic modules whose extraction would thin the cluster",
+      "Prefer narrowing individual module responsibilities over a single big refactor"
+    ]
+  },
+  {
+    "title": "Cyclic dependency detected (3 modules)",
+    "source": "cycles",
+    "description": "The following modules form a dependency cycle: src/pages/events/components -\u003e src/pages/events/components/DesktopEvents -\u003e src/pages/events/components/MobileEvents -\u003e src/pages/events/components. This can cause initialization issues, make refactoring harder, and indicates tight coupling.",
+    "confidence": 1,
+    "evidence": [
+      {
+        "fact": "src/pages/events/components",
+        "detail": "module \"src/pages/events/components\" is part of the cycle",
+        "fact_id": "23bfe3f3c8825d55f2fb5680953f5fb8"
+      },
+      {
+        "fact": "src/pages/events/components/DesktopEvents",
+        "detail": "module \"src/pages/events/components/DesktopEvents\" is part of the cycle",
+        "fact_id": "21ae769aef743b2e914e478cfccb3cfa"
+      },
+      {
+        "fact": "src/pages/events/components/MobileEvents",
+        "detail": "module \"src/pages/events/components/MobileEvents\" is part of the cycle",
+        "fact_id": "86c5058cd340200558b466e68c56e85b"
+      }
+    ],
+    "suggested_actions": [
+      "Introduce an interface to break the cycle",
+      "Extract shared types to a separate package",
+      "Consider merging tightly coupled modules"
+    ]
+  },
+  {
+    "title": "Deep dependency chain: src/pages/events/components (depth 5)",
+    "source": "dependency-depth",
+    "description": "Module \"src/pages/events/components\" has a longest dependency chain of 5 modules: src/pages/events/components -\u003e src/pages/events/components/DesktopEvents -\u003e src/pages/events/components/MobileEvents -\u003e src/pages/events/components/UseFetchEvents -\u003e src/utils. Deep chains slow comprehension and widen rebuild/retest impact when a module near the bottom changes.",
+    "confidence": 0.7,
+    "evidence": [
+      {
+        "fact": "src/pages/events/components",
+        "fact_id": "23bfe3f3c8825d55f2fb5680953f5fb8"
+      },
+      {
+        "fact": "src/pages/events/components/DesktopEvents",
+        "fact_id": "21ae769aef743b2e914e478cfccb3cfa"
+      },
+      {
+        "fact": "src/pages/events/components/MobileEvents",
+        "fact_id": "86c5058cd340200558b466e68c56e85b"
+      },
+      {
+        "fact": "src/pages/events/components/UseFetchEvents",
+        "fact_id": "70004b7f5d5de7f4daddfb00fbdec1dd"
+      },
+      {
+        "fact": "src/utils",
+        "fact_id": "5ca7eb55eba4ad537cd072220ef967c7"
+      }
+    ],
+    "suggested_actions": [
+      "Flatten the chain by depending on shared abstractions instead of deep transitive modules",
+      "Check whether intermediate modules are pass-through layers that can be removed",
+      "Introduce interfaces to decouple the deepest modules from their consumers"
+    ]
+  },
+  {
+    "title": "Large public surface: src/data exports 34 of 34 symbols (100%)",
+    "source": "exported-surface",
+    "description": "Module \"src/data\" exports 34 of its 34 symbols (100%). A large, near-fully-exported module hides little of its implementation, so consumers can couple to internals and it is hard to change without breaking them. Worth a visibility review — though a deliberate library API may legitimately export most of its surface.",
+    "confidence": 0.6,
+    "evidence": [
+      {
+        "symbol": "src/data.ACCOMMODATION_FEE",
+        "detail": "exported",
+        "fact_id": "6d966b3792b9c91e03d7231a3057bedf"
+      },
+      {
+        "symbol": "src/data.AuthMode",
+        "detail": "exported",
+        "fact_id": "6e8e39810b67b608d9f92bb7ee5bed24"
+      },
+      {
+        "symbol": "src/data.CATEGORY_FEE_MAP",
+        "detail": "exported",
+        "fact_id": "71aeb9bf045c795d4389c6506a0f5fb1"
+      },
+      {
+        "symbol": "src/data.CompetitionEvent",
+        "detail": "exported",
+        "fact_id": "a9638b994c5e343f4bdf9a9f5cfbca4f"
+      },
+      {
+        "symbol": "src/data.DepartmentItem",
+        "detail": "exported",
+        "fact_id": "145dc60f3cb656f0ee4c37b64aa3bb65"
+      },
+      {
+        "symbol": "src/data.EngineeringDepartment",
+        "detail": "exported",
+        "fact_id": "cc4c6df283d575af7c6356bf15be9d7f"
+      },
+      {
+        "symbol": "src/data.FeeSummary",
+        "detail": "exported",
+        "fact_id": "74450c84907f8c3d50de75e2e0fa490f"
+      },
+      {
+        "symbol": "src/data.INTERNAL_CONCESSION_RATE",
+        "detail": "exported",
+        "fact_id": "4140e80c8759b85ba589212a88aef0f2"
+      }
+    ],
+    "suggested_actions": [
+      "Unexport symbols that are only used within the module",
+      "Define a small, intentional public API and hide the rest",
+      "Split the module if it has several independent public responsibilities"
+    ]
+  },
+  {
+    "title": "High cyclomatic complexity: src.RegisterPage (106)",
+    "source": "complexity-outliers",
+    "description": "\"src.RegisterPage\" has a cyclomatic complexity of 106 — well above the repo average. Highly branched functions are hard to test fully and are frequent defect sites.",
+    "confidence": 0.7,
+    "evidence": [
+      {
+        "file": "src/RegisterPage.tsx",
+        "symbol": "src.RegisterPage",
+        "detail": "cyclomatic complexity 106 at line 54",
+        "line": 54,
+        "fact_id": "995268f8b46c80dbbbee886b19889ad6"
+      }
+    ],
+    "suggested_actions": [
+      "Extract guard clauses and nested branches into helper functions",
+      "Replace deep conditionals with table/strategy dispatch where possible",
+      "Add tests covering the distinct branches before refactoring"
+    ]
+  },
+  {
+    "title": "High cyclomatic complexity: src/pages/events.Supragna2K27Events (88)",
+    "source": "complexity-outliers",
+    "description": "\"src/pages/events.Supragna2K27Events\" has a cyclomatic complexity of 88 — well above the repo average. Highly branched functions are hard to test fully and are frequent defect sites.",
+    "confidence": 0.7,
+    "evidence": [
+      {
+        "file": "src/pages/events/Supragna2K27Events.tsx",
+        "symbol": "src/pages/events.Supragna2K27Events",
+        "detail": "cyclomatic complexity 88 at line 52",
+        "line": 52,
+        "fact_id": "784f419fe362c7400ee0e96d36453fe0"
+      }
+    ],
+    "suggested_actions": [
+      "Extract guard clauses and nested branches into helper functions",
+      "Replace deep conditionals with table/strategy dispatch where possible",
+      "Add tests covering the distinct branches before refactoring"
+    ]
+  },
+  {
+    "title": "High cyclomatic complexity: src.App (53)",
+    "source": "complexity-outliers",
+    "description": "\"src.App\" has a cyclomatic complexity of 53 — well above the repo average. Highly branched functions are hard to test fully and are frequent defect sites.",
+    "confidence": 0.7,
+    "evidence": [
+      {
+        "file": "src/App.tsx",
+        "symbol": "src.App",
+        "detail": "cyclomatic complexity 53 at line 57",
+        "line": 57,
+        "fact_id": "04e11d65c6d1ba15fce1a657723b1d02"
+      }
+    ],
+    "suggested_actions": [
+      "Extract guard clauses and nested branches into helper functions",
+      "Replace deep conditionals with table/strategy dispatch where possible",
+      "Add tests covering the distinct branches before refactoring"
+    ]
+  },
+  {
+    "title": "Most depended-upon package: src/utils (Ca=9)",
+    "source": "package-metrics",
+    "description": "\"src/utils\" is depended upon by 9 other packages — a change-risk concentrator. Edits ripple across dependents, so keep its public contract stable.",
+    "confidence": 0.6,
+    "evidence": [
+      {
+        "fact": "src/utils",
+        "detail": "Ca=9 I=0.00",
+        "fact_id": "5ca7eb55eba4ad537cd072220ef967c7"
+      }
+    ],
+    "suggested_actions": [
+      "Stabilize the package's public contract; split it if it spans multiple responsibilities"
+    ]
+  },
+  {
+    "title": "Dead code candidate: function src/data.findScheduleNotice",
+    "source": "dead-code",
+    "description": "function \"src/data.findScheduleNotice\" is isolated — nothing in the snapshot graph references it (medium confidence). References are matched by short name and biased conservative, so verify against dynamic/reflective dispatch and consumers outside the snapshot before removing.",
+    "confidence": 0.6,
+    "evidence": [
+      {
+        "file": "src/data/registrationConfig.ts",
+        "symbol": "src/data.findScheduleNotice",
+        "detail": "function · isolated · src/data/registrationConfig.ts:132",
+        "line": 132,
+        "fact_id": "2efb1b991a354bc6d983a029fcf5b2d4"
+      },
+      {
+        "symbol": "src/data.findScheduleNotice",
+        "detail": "exported — may be used outside this snapshot; verify before removal",
+        "fact_id": "2efb1b991a354bc6d983a029fcf5b2d4"
+      }
+    ],
+    "suggested_actions": [
+      "Confirm no dynamic/reflective or out-of-snapshot callers, then remove the symbol"
+    ]
+  },
+  {
+    "title": "Dead code candidate: function src/data.formatRupees",
+    "source": "dead-code",
+    "description": "function \"src/data.formatRupees\" is isolated — nothing in the snapshot graph references it (medium confidence). References are matched by short name and biased conservative, so verify against dynamic/reflective dispatch and consumers outside the snapshot before removing.",
+    "confidence": 0.6,
+    "evidence": [
+      {
+        "file": "src/data/registrationConfig.ts",
+        "symbol": "src/data.formatRupees",
+        "detail": "function · isolated · src/data/registrationConfig.ts:95",
+        "line": 95,
+        "fact_id": "0e454a8292b20b38e92462b5ab772729"
+      },
+      {
+        "symbol": "src/data.formatRupees",
+        "detail": "exported — may be used outside this snapshot; verify before removal",
+        "fact_id": "0e454a8292b20b38e92462b5ab772729"
+      }
+    ],
+    "suggested_actions": [
+      "Confirm no dynamic/reflective or out-of-snapshot callers, then remove the symbol"
+    ]
+  },
+  {
+    "title": "Dead code candidate: function src/data.parseTeamBounds",
+    "source": "dead-code",
+    "description": "function \"src/data.parseTeamBounds\" is isolated — nothing in the snapshot graph references it (medium confidence). References are matched by short name and biased conservative, so verify against dynamic/reflective dispatch and consumers outside the snapshot before removing.",
+    "confidence": 0.6,
+    "evidence": [
+      {
+        "file": "src/data/registrationConfig.ts",
+        "symbol": "src/data.parseTeamBounds",
+        "detail": "function · isolated · src/data/registrationConfig.ts:99",
+        "line": 99,
+        "fact_id": "f89fe020afa4e2476032f237a417670b"
+      },
+      {
+        "symbol": "src/data.parseTeamBounds",
+        "detail": "exported — may be used outside this snapshot; verify before removal",
+        "fact_id": "f89fe020afa4e2476032f237a417670b"
+      }
+    ],
+    "suggested_actions": [
+      "Confirm no dynamic/reflective or out-of-snapshot callers, then remove the symbol"
+    ]
+  },
+  {
+    "title": "Dead code candidate: function src/data.resolveInitialRegistrationSelection",
+    "source": "dead-code",
+    "description": "function \"src/data.resolveInitialRegistrationSelection\" is isolated — nothing in the snapshot graph references it (medium confidence). References are matched by short name and biased conservative, so verify against dynamic/reflective dispatch and consumers outside the snapshot before removing.",
+    "confidence": 0.6,
+    "evidence": [
+      {
+        "file": "src/data/registrationConfig.ts",
+        "symbol": "src/data.resolveInitialRegistrationSelection",
+        "detail": "function · isolated · src/data/registrationConfig.ts:163",
+        "line": 163,
+        "fact_id": "a5337bea7cef83acf7b7470621d9eaeb"
+      },
+      {
+        "symbol": "src/data.resolveInitialRegistrationSelection",
+        "detail": "exported — may be used outside this snapshot; verify before removal",
+        "fact_id": "a5337bea7cef83acf7b7470621d9eaeb"
+      }
+    ],
+    "suggested_actions": [
+      "Confirm no dynamic/reflective or out-of-snapshot callers, then remove the symbol"
+    ]
+  },
+  {
+    "title": "Dead code candidate: function ..EslintConfig",
+    "source": "dead-code",
+    "description": "function \"..EslintConfig\" is unreferenced — nothing in the snapshot graph references it (medium confidence). References are matched by short name and biased conservative, so verify against dynamic/reflective dispatch and consumers outside the snapshot before removing.",
+    "confidence": 0.6,
+    "evidence": [
+      {
+        "file": "eslint.config.js",
+        "symbol": "..EslintConfig",
+        "detail": "function · unreferenced · eslint.config.js:8",
+        "line": 8,
+        "fact_id": "495b969c27f0a611b5137dee0200c373"
+      },
+      {
+        "symbol": "..EslintConfig",
+        "detail": "exported — may be used outside this snapshot; verify before removal",
+        "fact_id": "495b969c27f0a611b5137dee0200c373"
+      }
+    ],
+    "suggested_actions": [
+      "Confirm no dynamic/reflective or out-of-snapshot callers, then remove the symbol"
+    ]
+  },
+  {
+    "title": "Dead code candidate: function ..ViteConfig",
+    "source": "dead-code",
+    "description": "function \"..ViteConfig\" is unreferenced — nothing in the snapshot graph references it (medium confidence). References are matched by short name and biased conservative, so verify against dynamic/reflective dispatch and consumers outside the snapshot before removing.",
+    "confidence": 0.6,
+    "evidence": [
+      {
+        "file": "vite.config.ts",
+        "symbol": "..ViteConfig",
+        "detail": "function · unreferenced · vite.config.ts:5",
+        "line": 5,
+        "fact_id": "c316bf52b9fbac196914a4784b4e9e89"
+      },
+      {
+        "symbol": "..ViteConfig",
+        "detail": "exported — may be used outside this snapshot; verify before removal",
+        "fact_id": "c316bf52b9fbac196914a4784b4e9e89"
+      }
+    ],
+    "suggested_actions": [
+      "Confirm no dynamic/reflective or out-of-snapshot callers, then remove the symbol"
+    ]
+  },
+  {
+    "title": "Dead code candidate: function src/data.calculateFeeSummary",
+    "source": "dead-code",
+    "description": "function \"src/data.calculateFeeSummary\" is unreferenced — nothing in the snapshot graph references it (medium confidence). References are matched by short name and biased conservative, so verify against dynamic/reflective dispatch and consumers outside the snapshot before removing.",
+    "confidence": 0.6,
+    "evidence": [
+      {
+        "file": "src/data/registrationConfig.ts",
+        "symbol": "src/data.calculateFeeSummary",
+        "detail": "function · unreferenced · src/data/registrationConfig.ts:114",
+        "line": 114,
+        "fact_id": "612d44a03846688f3f601e968eafbe20"
+      },
+      {
+        "symbol": "src/data.calculateFeeSummary",
+        "detail": "exported — may be used outside this snapshot; verify before removal",
+        "fact_id": "612d44a03846688f3f601e968eafbe20"
+      }
+    ],
+    "suggested_actions": [
+      "Confirm no dynamic/reflective or out-of-snapshot callers, then remove the symbol"
+    ]
+  },
+  {
+    "title": "Additional dead-code candidates: 69 more (see find_orphans)",
+    "source": "dead-code",
+    "description": "0 further high/medium-confidence orphan(s) were omitted from individual insights and 69 low-confidence orphan(s) (methods/types/consts/vars — usage not edge-tracked) were not surfaced individually. Use the find_orphans tool (output_mode=full) for the complete list.",
+    "confidence": 0.4,
+    "evidence": null,
+    "suggested_actions": [
+      "Run find_orphans with confidence=high and visibility=unexported for the safest cleanup set"
+    ]
+  },
+  {
+    "title": "Performance risk (nested-loop, O(n²)): src.EngineeringDepartmentsSection",
+    "source": "performance",
+    "description": "Loops nest 2 deep, so the body runs about O(n²) in the loop bounds. Big-O is a deterministic estimate of structural worst case from parser facts, not a proof — treat as a lead to verify.",
+    "confidence": 0.8,
+    "evidence": [
+      {
+        "file": "src/EngineeringDepartmentsSection.tsx",
+        "symbol": "src.EngineeringDepartmentsSection",
+        "detail": "Loops nest 2 deep, so the body runs about O(n²) in the loop bounds.",
+        "line": 29,
+        "fact_id": "6d5e9fd2c83f482da1bc4c3956582c1f"
+      },
+      {
+        "symbol": "src.EngineeringDepartmentsSection",
+        "detail": "loop_depth=2, loop_count=8, cyclomatic=27",
+        "fact_id": "6d5e9fd2c83f482da1bc4c3956582c1f"
+      }
+    ],
+    "suggested_actions": [
+      "Confirm the hot path with a profiler or benchmark before optimizing",
+      "Batch or hoist per-iteration I/O out of loops; add memoization or an iterative rewrite for recursion"
+    ]
+  },
+  {
+    "title": "Performance risk (nested-loop, O(n²)): src.RegisterPage",
+    "source": "performance",
+    "description": "Loops nest 2 deep, so the body runs about O(n²) in the loop bounds. Big-O is a deterministic estimate of structural worst case from parser facts, not a proof — treat as a lead to verify.",
+    "confidence": 0.8,
+    "evidence": [
+      {
+        "file": "src/RegisterPage.tsx",
+        "symbol": "src.RegisterPage",
+        "detail": "Loops nest 2 deep, so the body runs about O(n²) in the loop bounds.",
+        "line": 54,
+        "fact_id": "995268f8b46c80dbbbee886b19889ad6"
+      },
+      {
+        "symbol": "src.RegisterPage",
+        "detail": "loop_depth=2, loop_count=13, cyclomatic=106",
+        "fact_id": "995268f8b46c80dbbbee886b19889ad6"
+      }
+    ],
+    "suggested_actions": [
+      "Confirm the hot path with a profiler or benchmark before optimizing",
+      "Batch or hoist per-iteration I/O out of loops; add memoization or an iterative rewrite for recursion"
+    ]
+  },
+  {
+    "title": "Performance risk (nested-loop, O(n²)): src/components.DepartmentDetailModal",
+    "source": "performance",
+    "description": "Loops nest 2 deep, so the body runs about O(n²) in the loop bounds. Big-O is a deterministic estimate of structural worst case from parser facts, not a proof — treat as a lead to verify.",
+    "confidence": 0.8,
+    "evidence": [
+      {
+        "file": "src/components/DepartmentDetailModal.tsx",
+        "symbol": "src/components.DepartmentDetailModal",
+        "detail": "Loops nest 2 deep, so the body runs about O(n²) in the loop bounds.",
+        "line": 11,
+        "fact_id": "1a865781c66ae29f7dca3248b6a44f1d"
+      },
+      {
+        "symbol": "src/components.DepartmentDetailModal",
+        "detail": "loop_depth=2, loop_count=6, cyclomatic=16",
+        "fact_id": "1a865781c66ae29f7dca3248b6a44f1d"
+      }
+    ],
+    "suggested_actions": [
+      "Confirm the hot path with a profiler or benchmark before optimizing",
+      "Batch or hoist per-iteration I/O out of loops; add memoization or an iterative rewrite for recursion"
+    ]
+  },
+  {
+    "title": "Performance risk (nested-loop, O(n²)): src/components.Homepage",
+    "source": "performance",
+    "description": "Loops nest 2 deep, so the body runs about O(n²) in the loop bounds. Big-O is a deterministic estimate of structural worst case from parser facts, not a proof — treat as a lead to verify.",
+    "confidence": 0.8,
+    "evidence": [
+      {
+        "file": "src/components/Homepage.tsx",
+        "symbol": "src/components.Homepage",
+        "detail": "Loops nest 2 deep, so the body runs about O(n²) in the loop bounds.",
+        "line": 19,
+        "fact_id": "7a67855f79af6a0bd2a650bc2649834e"
+      },
+      {
+        "symbol": "src/components.Homepage",
+        "detail": "loop_depth=2, loop_count=7, cyclomatic=14",
+        "fact_id": "7a67855f79af6a0bd2a650bc2649834e"
+      }
+    ],
+    "suggested_actions": [
+      "Confirm the hot path with a profiler or benchmark before optimizing",
+      "Batch or hoist per-iteration I/O out of loops; add memoization or an iterative rewrite for recursion"
+    ]
+  },
+  {
+    "title": "Performance risk (nested-loop, O(n²)): src/components.SchoolDepartmentsPage",
+    "source": "performance",
+    "description": "Loops nest 2 deep, so the body runs about O(n²) in the loop bounds. Big-O is a deterministic estimate of structural worst case from parser facts, not a proof — treat as a lead to verify.",
+    "confidence": 0.8,
+    "evidence": [
+      {
+        "file": "src/components/SchoolDepartmentsPage.tsx",
+        "symbol": "src/components.SchoolDepartmentsPage",
+        "detail": "Loops nest 2 deep, so the body runs about O(n²) in the loop bounds.",
+        "line": 24,
+        "fact_id": "09411e10310a4c350ac177af4c97f0d2"
+      },
+      {
+        "symbol": "src/components.SchoolDepartmentsPage",
+        "detail": "loop_depth=2, loop_count=7, cyclomatic=25",
+        "fact_id": "09411e10310a4c350ac177af4c97f0d2"
+      }
+    ],
+    "suggested_actions": [
+      "Confirm the hot path with a profiler or benchmark before optimizing",
+      "Batch or hoist per-iteration I/O out of loops; add memoization or an iterative rewrite for recursion"
+    ]
+  },
+  {
+    "title": "Performance risk (nested-loop, O(n²)): src/components.SchoolsHubPage",
+    "source": "performance",
+    "description": "Loops nest 2 deep, so the body runs about O(n²) in the loop bounds. Big-O is a deterministic estimate of structural worst case from parser facts, not a proof — treat as a lead to verify.",
+    "confidence": 0.8,
+    "evidence": [
+      {
+        "file": "src/components/SchoolsHubPage.tsx",
+        "symbol": "src/components.SchoolsHubPage",
+        "detail": "Loops nest 2 deep, so the body runs about O(n²) in the loop bounds.",
+        "line": 13,
+        "fact_id": "733b998fe2e6a6b542560a0d63aa876b"
+      },
+      {
+        "symbol": "src/components.SchoolsHubPage",
+        "detail": "loop_depth=2, loop_count=3, cyclomatic=4",
+        "fact_id": "733b998fe2e6a6b542560a0d63aa876b"
+      }
+    ],
+    "suggested_actions": [
+      "Confirm the hot path with a profiler or benchmark before optimizing",
+      "Batch or hoist per-iteration I/O out of loops; add memoization or an iterative rewrite for recursion"
+    ]
+  },
+  {
+    "title": "Performance risk (nested-loop, O(n²)): src/data.findScheduleNotice",
+    "source": "performance",
+    "description": "Loops nest 2 deep, so the body runs about O(n²) in the loop bounds. Big-O is a deterministic estimate of structural worst case from parser facts, not a proof — treat as a lead to verify.",
+    "confidence": 0.8,
+    "evidence": [
+      {
+        "file": "src/data/registrationConfig.ts",
+        "symbol": "src/data.findScheduleNotice",
+        "detail": "Loops nest 2 deep, so the body runs about O(n²) in the loop bounds.",
+        "line": 132,
+        "fact_id": "2efb1b991a354bc6d983a029fcf5b2d4"
+      },
+      {
+        "symbol": "src/data.findScheduleNotice",
+        "detail": "loop_depth=2, loop_count=2, cyclomatic=5",
+        "fact_id": "2efb1b991a354bc6d983a029fcf5b2d4"
+      }
+    ],
+    "suggested_actions": [
+      "Confirm the hot path with a profiler or benchmark before optimizing",
+      "Batch or hoist per-iteration I/O out of loops; add memoization or an iterative rewrite for recursion"
+    ]
+  },
+  {
+    "title": "Performance risk (nested-loop, O(n²)): src/pages/contact.Contact",
+    "source": "performance",
+    "description": "Loops nest 2 deep, so the body runs about O(n²) in the loop bounds. Big-O is a deterministic estimate of structural worst case from parser facts, not a proof — treat as a lead to verify.",
+    "confidence": 0.8,
+    "evidence": [
+      {
+        "file": "src/pages/contact/ContactPage.tsx",
+        "symbol": "src/pages/contact.Contact",
+        "detail": "Loops nest 2 deep, so the body runs about O(n²) in the loop bounds.",
+        "line": 14,
+        "fact_id": "b82cea80a7ec36bddaaa4ab42ffe0dd7"
+      },
+      {
+        "symbol": "src/pages/contact.Contact",
+        "detail": "loop_depth=2, loop_count=2, cyclomatic=7",
+        "fact_id": "b82cea80a7ec36bddaaa4ab42ffe0dd7"
+      }
+    ],
+    "suggested_actions": [
+      "Confirm the hot path with a profiler or benchmark before optimizing",
+      "Batch or hoist per-iteration I/O out of loops; add memoization or an iterative rewrite for recursion"
+    ]
+  },
+  {
+    "title": "Performance risk (nested-loop, O(n²)): src/pages/contact.ContactDoors",
+    "source": "performance",
+    "description": "Loops nest 2 deep, so the body runs about O(n²) in the loop bounds. Big-O is a deterministic estimate of structural worst case from parser facts, not a proof — treat as a lead to verify.",
+    "confidence": 0.8,
+    "evidence": [
+      {
+        "file": "src/pages/contact/ContactDoors.tsx",
+        "symbol": "src/pages/contact.ContactDoors",
+        "detail": "Loops nest 2 deep, so the body runs about O(n²) in the loop bounds.",
+        "line": 27,
+        "fact_id": "d701aa4eaa4212b4407a6a927db784a4"
+      },
+      {
+        "symbol": "src/pages/contact.ContactDoors",
+        "detail": "loop_depth=2, loop_count=8, cyclomatic=28",
+        "fact_id": "d701aa4eaa4212b4407a6a927db784a4"
+      }
+    ],
+    "suggested_actions": [
+      "Confirm the hot path with a profiler or benchmark before optimizing",
+      "Batch or hoist per-iteration I/O out of loops; add memoization or an iterative rewrite for recursion"
+    ]
+  }
+]

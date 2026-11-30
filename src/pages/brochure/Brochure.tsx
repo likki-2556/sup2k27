@@ -1,31 +1,24 @@
-import BackButton from '../components/backButton/BackButton';
-import styles from './Brochure.module.scss';
+import { Helmet } from 'react-helmet';
+import PageShell from '../../site/PageShell';
 import pdfFile from '../../assets/Supragna2K27_Brochure.pdf';
-import { FaDownload } from 'react-icons/fa6';
+import '../inner.css';
 
 export default function Brochure() {
-
-    return (
-        <div className={styles.brochurePageBg}>
-            <div className={styles.brochurePage}>
-                <BackButton />
-                <div className={styles.title}>Brochure</div>
-                <div className={styles.brochureWrapper}>
-                    <div className={styles.brochureContainer}>
-                        <iframe loading="lazy"
-                            src={`${pdfFile}#toolbar=0&scrollbar=0`}
-                            className={styles.brochureIframe}
-                            title="SUPRAGNA2K27 Brochure"
-                            typeof='application/pdf'
-                        />
-                        <a href={pdfFile} download="SUPRAGNA2K27_Brochure.pdf">
-                            <button className={styles.downloadButton} title='Download SUPRAGNA2K27 Brochure'>
-                                <FaDownload className={styles.downloadIcon} />
-                            </button>
-                        </a>
-                    </div>
-                </div>
-            </div>
+  return (
+    <PageShell kanji="冊" eyebrow="Brochure" title={<>The festival <span className="gold">brochure</span></>}
+      lede="Every event, school and detail in one PDF.">
+      <Helmet><title>Brochure | SUPRAGNA 2K27</title></Helmet>
+      <section className="sp-section br">
+        <div className="wrap">
+          <div className="br-actions">
+            <a className="btn" href={pdfFile} download="SUPRAGNA2K27_Brochure.pdf">Download the PDF</a>
+            <a className="btn ghost" href={pdfFile} target="_blank" rel="noreferrer">Open in a new tab</a>
+          </div>
+          <div className="frame br-frame">
+            <iframe src={`${pdfFile}#toolbar=0`} title="SUPRAGNA 2K27 brochure" loading="lazy" />
+          </div>
         </div>
-    )
+      </section>
+    </PageShell>
+  );
 }

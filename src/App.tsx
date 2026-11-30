@@ -1,17 +1,16 @@
 import { useNavigate, useLocation } from "react-router-dom";
 import { useState, useRef, useEffect, createContext, lazy, Suspense, useCallback, startTransition } from "react";
 
-const Homepage = lazy(() => import("./Supragna2K27Home"));
+const Homepage = lazy(() => import("./home/Home"));
 const Registration = lazy(() => import("./pages/registration/Registration"));
-const DoorTransition = lazy(() => import("./pages/components/page-transition/DoorTransition"));
+const PageTransition = lazy(() => import("./transition/FireDragonTransition"));
 const AboutUs = lazy(() => import("./pages/aboutus/AboutUs"));
 const Contact = lazy(() => import("./pages/contact/ContactPage"));
 const ComingSoon = lazy(() => import("./pages/comingSoon/ComingSoon"));
 
 import useCanonicalUrl from "./UseCanonicalUrl";
 
-const Events = lazy(() => import("./pages/events/Supragna2K27Events"));
-const SchoolsHub = lazy(() => import("./components/SchoolsHubPage").then(m => ({ default: m.SchoolsHubPage })));
+const Events = lazy(() => import("./events/EventsHub"));
 const EngineeringPage = lazy(() => import("./EngineeringDepartmentsPage"));
 const SciencePage = lazy(() => import("./ScienceDepartmentsPage"));
 const ManagementPage = lazy(() => import("./ManagementDepartmentsPage"));
@@ -22,13 +21,13 @@ const routeImports = {
   aboutus: () => import("./pages/aboutus/AboutUs"),
   contact: () => import("./pages/contact/ContactPage"),
   comingSoon: () => import("./pages/comingSoon/ComingSoon"),
-  events: () => import("./pages/events/Supragna2K27Events"),
+  events: () => import("./events/EventsHub"),
   register: () => import("./pages/registration/Registration"),
   brochure: () => import("./pages/brochure/Brochure"),
   sponsors: () => import("./pages/sponsers/Sponers"),
   mediaPartners: () => import("./pages/mediaPartners/MediaPartners"),
   gallery: () => import("./pages/gallery/Gallery"),
-  schools: () => import("./components/SchoolsHubPage").then(m => ({ default: m.SchoolsHubPage })),
+  schools: () => import("./events/EventsHub"),
   "school-of-engineering": () => import("./EngineeringDepartmentsPage"),
   "school-of-science": () => import("./ScienceDepartmentsPage"),
   "school-of-management": () => import("./ManagementDepartmentsPage"),
@@ -58,10 +57,6 @@ export default function App() {
   useCanonicalUrl("https://supragna2k27.in");
   const navigate = useNavigate();
   const location = useLocation();
-
-  interface LocationState {
-    startAnimation?: boolean;
-  }
 
   const pageList = [
     "home",
@@ -119,8 +114,9 @@ export default function App() {
     if (!target) return;
     setDoorPhase("waiting");
     try {
-      await preloadRoute(target);
+      await Promise.all([preloadRoute(target), new Promise(r => setTimeout(r, 700))]); // hold on the torii
       startTransition(() => navigate(target, {state:{startAnimation:true}}));
+      window.scrollTo(0, 0);
       requestAnimationFrame(() => requestAnimationFrame(() => setDoorPhase("opening")));
     } catch {
       setRouteError(true);
@@ -148,14 +144,14 @@ export default function App() {
     void preloadRoute(path).catch(() => {});
     nextRoute.current = path;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      void preloadRoute(path).then(() => startTransition(() => navigate(path))).catch(() => setRouteError(true));
+      void preloadRoute(path).then(() => { startTransition(() => navigate(path)); window.scrollTo(0, 0); }).catch(() => setRouteError(true));
     } else setDoorPhase("closing");
   };
 
   return (
     <navContext.Provider value={{ goToPage, preloadPage: path => {void preloadRoute(path).catch(() => {})} }}>
       {routeError && <div className="route-error" role="alert">This page could not load. <button onClick={() => window.location.reload()}>Reload</button><button onClick={() => {setRouteError(false); setDoorPhase("idle"); nextRoute.current = null; navigate("/")}}>Home</button></div>}
-      {doorPhase !== "idle" && <Suspense fallback={null}><DoorTransition
+      {doorPhase !== "idle" && <Suspense fallback={null}><PageTransition
         phase={doorPhase}
         onClosed={handleDoorsClosed}
         onOpened={handleDoorsOpened}
@@ -166,33 +162,14 @@ export default function App() {
       <h1 style={{ display: "none" }}>SUPRAGNA2K27</h1>
 
       {!isPreloading && currentPage === "home" && (
-        <Homepage goToPage={goToPage} />
+        <Homepage />
       )}
 
-      {!isPreloading && currentPage === "register" && (
-        <Registration
-          goToPage={goToPage}
-          startAnimation={
-            (location.state as LocationState)?.startAnimation || false
-          }
-        />
-      )}
+      {!isPreloading && currentPage === "register" && <Registration />}
 
       {!isPreloading && currentPage === "events" && <Events />}
 
-      {!isPreloading && currentPage === "schools" && (
-        <SchoolsHub
-          onBackToHome={() => goToPage("/")}
-          onNavigateSchool={(id) =>
-            goToPage(
-              id === "arts-commerce"
-                ? "/school-of-arts-and-commerce"
-                : `/school-of-${id}`
-            )
-          }
-          onOpenRegister={() => goToPage("/register")}
-        />
-      )}
+      {!isPreloading && currentPage === "schools" && <Events />}
 
       {!isPreloading && currentPage === "school-of-engineering" && (
         <EngineeringPage
@@ -208,7 +185,7 @@ export default function App() {
           onBackToSchools={() => goToPage("/schools")}
           onOpenRegister={() => goToPage("/register?school=engineering")}
           onSelectEvent={(evt, dept) =>
-            goToPage(`/register?school=engineering&dept=${dept.id}&event=${encodeURIComponent(evt.name)}`)
+            goToPage(`/register?school=engineering&dept=${dept.id}&event=${evt.id}`)
           }
         />
       )}
@@ -227,7 +204,7 @@ export default function App() {
           onBackToSchools={() => goToPage("/schools")}
           onOpenRegister={() => goToPage("/register?school=science")}
           onSelectEvent={(evt, dept) =>
-            goToPage(`/register?school=science&dept=${dept.id}&event=${encodeURIComponent(evt.name)}`)
+            goToPage(`/register?school=science&dept=${dept.id}&event=${evt.id}`)
           }
         />
       )}
@@ -246,7 +223,7 @@ export default function App() {
           onBackToSchools={() => goToPage("/schools")}
           onOpenRegister={() => goToPage("/register?school=management")}
           onSelectEvent={(evt, dept) =>
-            goToPage(`/register?school=management&dept=${dept.id}&event=${encodeURIComponent(evt.name)}`)
+            goToPage(`/register?school=management&dept=${dept.id}&event=${evt.id}`)
           }
         />
       )}
@@ -265,7 +242,7 @@ export default function App() {
           onBackToSchools={() => goToPage("/schools")}
           onOpenRegister={() => goToPage("/register?school=arts-commerce")}
           onSelectEvent={(evt, dept) =>
-            goToPage(`/register?school=arts-commerce&dept=${dept.id}&event=${encodeURIComponent(evt.name)}`)
+            goToPage(`/register?school=arts-commerce&dept=${dept.id}&event=${evt.id}`)
           }
         />
       )}
@@ -284,7 +261,7 @@ export default function App() {
           onBackToSchools={() => goToPage("/schools")}
           onOpenRegister={() => goToPage("/register?school=law")}
           onSelectEvent={(evt, dept) =>
-            goToPage(`/register?school=law&dept=${dept.id}&event=${encodeURIComponent(evt.name)}`)
+            goToPage(`/register?school=law&dept=${dept.id}&event=${evt.id}`)
           }
         />
       )}

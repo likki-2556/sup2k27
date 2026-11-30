@@ -37,8 +37,8 @@ export const PASS_DURATION_OPTIONS: PassDurationOption[] = [
   {
     id: '1-day',
     title: '1 Day Registration Pass',
-    price: 299,
-    priceLabel: '₹299',
+    price: 300,
+    priceLabel: '₹300',
     perks: [
       'Full single-day entry across all SUPRAGNA 2K27 arenas',
       'Eligible for department competitions & pro workshops',
@@ -48,8 +48,8 @@ export const PASS_DURATION_OPTIONS: PassDurationOption[] = [
   {
     id: '2-days',
     title: '2 Days Registration Pass',
-    price: 499,
-    priceLabel: '₹499',
+    price: 500,
+    priceLabel: '₹500',
     badge: 'Best Value • Full Fest',
     perks: [
       'Unrestricted 2-day access across all Schools & stages',
@@ -144,8 +144,9 @@ export function findScheduleNotice(selectedEvents: CompetitionEvent[]): string |
   return null;
 }
 
-export function generatePassReference(schoolId: SchoolId, fullName: string): string {
-  const prefixMap: Record<SchoolId, string> = {
+export function generatePassReference(schoolId: SchoolId | 'central', fullName: string): string {
+  const prefixMap: Record<SchoolId | 'central', string> = {
+    central: 'CEN',
     engineering: 'ENG',
     science: 'SCI',
     management: 'MGT',

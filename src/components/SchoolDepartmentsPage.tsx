@@ -1,12 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { Helmet } from 'react-helmet';
 import type { CompetitionEvent, DepartmentItem } from '../data/engineeringDepartments';
-import { type SchoolId, type SchoolPageConfig, schoolNavigationList } from '../data/schoolsData';
-import { SupragnaBackground } from './SupragnaBackground';
-import { SakuraCanvas } from './SakuraCanvas';
-import { FestivalNavbar } from './FestivalNavbar';
-import { SchoolHero } from './SchoolHero';
-import { DepartmentCard } from './DepartmentCard';
-import { DepartmentDetailModal } from './DepartmentDetailModal';
+import type { SchoolId, SchoolPageConfig } from '../data/schoolsData';
+import { SCHOOLS } from '../data/festival';
+import PageShell from '../site/PageShell';
+import { useGo } from '../site/nav';
+import './school.css';
 
 export interface SchoolPageProps {
   onBackToSchools?: () => void;
@@ -17,309 +16,122 @@ export interface SchoolPageProps {
   onSelectEvent?: (event: CompetitionEvent, dept: DepartmentItem) => void;
 }
 
-interface SchoolDepartmentsPageProps extends SchoolPageProps {
-  config: SchoolPageConfig;
-}
+// ponytail: prize pools, mentors and student-lead phones in src/data are unconfirmed, so they are not shown.
+export function SchoolDepartmentsPage({ config, onSelectEvent, onOpenRegister }: SchoolPageProps & { config: SchoolPageConfig }) {
+  const go = useGo();
+  const [q, setQ] = useState('');
+  const [tab, setTab] = useState('all');
+  const [dept, setDept] = useState<DepartmentItem | null>(null);
+  const dlg = useRef<HTMLDialogElement>(null);
+  const school = SCHOOLS.find(s => s.id === config.id)!;
+  const total = config.departments.reduce((n, d) => n + d.events.length, 0);
 
-export const SchoolDepartmentsPage: React.FC<SchoolDepartmentsPageProps> = ({
-  config,
-  onBackToSchools,
-  onNavigateHome,
-  onNavigateSchools,
-  onNavigateSchool,
-  onOpenRegister,
-  onSelectEvent,
-}) => {
-  const [searchQuery, setSearchQuery] = useState<string>('');
-  const [activeFilter, setActiveFilter] = useState<string>('all');
-  const [selectedDept, setSelectedDept] = useState<DepartmentItem | null>(null);
+  const list = useMemo(() => {
+    const match = config.filterTabs.find(t => t.id === tab)?.matchIds;
+    const needle = q.trim().toLowerCase();
+    return config.departments
+      .filter(d => !match || match.includes(d.id))
+      .filter(d => !needle || [d.name, d.code, d.domain, ...d.events.map(e => e.name)].some(x => x.toLowerCase().includes(needle)))
+      .sort((a, b) => a.alphabeticalOrder - b.alphabeticalOrder);
+  }, [config, q, tab]);
 
-  const displayedDepartments = useMemo(() => {
-    let list = [...config.departments];
-
-    if (activeFilter !== 'all') {
-      const tab = config.filterTabs.find((t) => t.id === activeFilter);
-      if (tab?.matchIds && tab.matchIds.length > 0) {
-        list = list.filter((d) => tab.matchIds!.includes(d.id));
-      }
-    }
-
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      list = list.filter(
-        (d) =>
-          d.name.toLowerCase().includes(q) ||
-          d.code.toLowerCase().includes(q) ||
-          d.domain.toLowerCase().includes(q) ||
-          d.tagline.toLowerCase().includes(q) ||
-          d.events.some((e) => e.name.toLowerCase().includes(q) || e.about.toLowerCase().includes(q))
-      );
-    }
-
-    list.sort((a, b) => a.alphabeticalOrder - b.alphabeticalOrder);
-    return list;
-  }, [config.departments, config.filterTabs, searchQuery, activeFilter]);
-
-  const isSingleCard = displayedDepartments.length === 1;
+  const open = (d: DepartmentItem) => { setDept(d); dlg.current?.showModal(); };
 
   return (
-    <div
-      style={{
-        position: 'relative',
-        minHeight: '100vh',
-        backgroundColor: '#120c08',
-        color: '#f8ebcb',
-        overflowX: 'hidden',
-        paddingBottom: '4rem',
-      }}
+    <PageShell
+      kanji={school.kanji}
+      eyebrow="Central level competitions"
+      title={<>{config.name.replace(config.shortName, '')}<span className="gold">{config.shortName}</span></>}
+      lede={`${config.departments.length} ${config.departments.length === 1 ? 'department' : 'departments'} · ${total} competitions · 19 & 20 February 2027`}
     >
-      {/* Master Artwork Background & Vignette */}
-      <SupragnaBackground />
-
-      {/* Constant Formal Falling Sakura Petals Behind Cards */}
-      <SakuraCanvas />
-
-      {/* Official Top Festival Navigation Bar */}
-      <FestivalNavbar
-        schoolTitle={config.name}
-        activeSchoolId={config.id}
-        onNavigateHome={onNavigateHome}
-        onNavigateSchools={onNavigateSchools}
-        onNavigateSchool={onNavigateSchool}
-        onOpenRegister={onOpenRegister}
-        onBack={onBackToSchools}
-        backLabel="All Schools"
-      />
-
-      {/* Hero Header: Logo, School Title, Search & Filter Controls */}
-      <SchoolHero
-        schoolName={config.name}
-        searchPlaceholder={config.searchPlaceholder}
-        filterTabs={config.filterTabs}
-        searchQuery={searchQuery}
-        setSearchQuery={setSearchQuery}
-        activeFilter={activeFilter}
-        setActiveFilter={setActiveFilter}
-      />
-
-      {/* Main Content Area */}
-      <main
-        style={{
-          position: 'relative',
-          zIndex: 10,
-          maxWidth: '1380px',
-          margin: '1.5rem auto 0',
-          padding: '0 1.5rem',
-        }}
-      >
-        {displayedDepartments.length > 0 ? (
-          <div
-            style={
-              isSingleCard
-                ? {
-                    maxWidth: '660px',
-                    margin: '0 auto',
-                  }
-                : {
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 540px), 1fr))',
-                    gap: '1.8rem',
-                  }
-            }
-          >
-            {displayedDepartments.map((dept, idx) => (
-              <DepartmentCard
-                key={dept.id}
-                dept={dept}
-                index={idx}
-                onSelect={(selected) => setSelectedDept(selected)}
-              />
-            ))}
-          </div>
-        ) : (
-          <div
-            style={{
-              textAlign: 'center',
-              padding: '3.5rem 1.5rem',
-              background: 'rgba(20, 14, 10, 0.75)',
-              border: '1px dashed rgba(212, 175, 55, 0.3)',
-              borderRadius: '12px',
-            }}
-          >
-            <h3
-              style={{
-                fontFamily: "'DM Serif Text', serif",
-                fontSize: '1.3rem',
-                color: '#f8ebcb',
-                marginBottom: '0.5rem',
-              }}
-            >
-              No Department Matched Your Query
-            </h3>
-            <p style={{ color: '#958776', fontSize: '0.88rem', marginBottom: '1rem' }}>
-              No results found for "{searchQuery}". Try another keyword or reset the filters.
-            </p>
-            <button
-              onClick={() => {
-                setSearchQuery('');
-                setActiveFilter('all');
-              }}
-              style={{
-                background: 'linear-gradient(135deg, #c0392b, #8b1e15)',
-                border: '1px solid #f2dd7c',
-                color: '#f8ebcb',
-                padding: '6px 16px',
-                borderRadius: '6px',
-                cursor: 'pointer',
-                fontFamily: "'Abhaya Libre', serif",
-              }}
-            >
-              Reset Filters
-            </button>
-          </div>
-        )}
-
-        {/* Institution Info Footer Card */}
-        <footer
-          style={{
-            marginTop: '3.5rem',
-            background: 'linear-gradient(145deg, rgba(22, 15, 10, 0.95), rgba(14, 10, 7, 0.98))',
-            border: '1px solid rgba(212, 175, 55, 0.3)',
-            borderRadius: '12px',
-            padding: '1.8rem 2rem',
-            boxShadow: '0 8px 30px rgba(0, 0, 0, 0.6)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.8rem',
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: '12px',
-              borderBottom: '1px solid rgba(212, 175, 55, 0.2)',
-              paddingBottom: '0.8rem',
-            }}
-          >
-            <div>
-              <h3
-                style={{
-                  fontFamily: "'Shojumaru', 'Japan Ramen', 'Shippori Mincho', serif",
-                  fontSize: '1.25rem',
-                  fontWeight: 400,
-                  letterSpacing: '0.03em',
-                  color: '#fef5e1',
-                  margin: 0,
-                }}
-              >
-                {config.name} • SUPRAGNA 2K27
-              </h3>
-              <div
-                style={{
-                  fontFamily: "'Shojumaru', 'Japan Ramen', 'Shippori Mincho', serif",
-                  fontSize: '0.74rem',
-                  fontWeight: 400,
-                  letterSpacing: '0.04em',
-                  color: '#d4af37',
-                  marginTop: '4px',
-                }}
-              >
-                Siddhartha Academy of Higher Education (VRSEC)
+      <Helmet><title>{`${config.name} | SUPRAGNA 2K27`}</title></Helmet>
+      <section className="sp-section sc-body">
+        <div className="wrap">
+          <div className="sc-tools">
+            <label className="sc-search">
+              <span className="fineprint">Search</span>
+              <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={config.searchPlaceholder} />
+            </label>
+            {config.filterTabs.length > 1 && (
+              <div className="sc-tabs" role="group" aria-label="Filter departments">
+                {config.filterTabs.map(t => (
+                  <button key={t.id} className="chip" aria-pressed={tab === t.id} onClick={() => setTab(t.id)}>{t.label}</button>
+                ))}
               </div>
-            </div>
-
-            <div style={{ fontSize: '0.82rem', color: '#c7bba8' }}>
-              National Level Techno-Cultural & Management Festival
-            </div>
+            )}
           </div>
 
-          {onNavigateSchool && (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                gap: '10px',
-                paddingBottom: '0.5rem',
-                borderBottom: '1px solid rgba(212, 175, 55, 0.15)',
-                fontSize: '0.82rem',
-              }}
-            >
-              <span style={{ color: '#d4af37', fontWeight: 600 }}>School Pages:</span>
-              {schoolNavigationList.map((school) => {
-                const isActive = school.id === config.id;
-                return (
-                  <a
-                    key={school.id}
-                    href={school.route}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      onNavigateSchool(school.id);
-                    }}
-                    style={{
-                      color: isActive ? '#f2dd7c' : '#c7bba8',
-                      fontWeight: isActive ? 700 : 400,
-                      textDecoration: isActive ? 'underline' : 'none',
-                      padding: '2px 6px',
-                      borderRadius: '4px',
-                      background: isActive ? 'rgba(212, 175, 55, 0.12)' : 'transparent',
-                    }}
-                  >
-                    {school.name}
-                  </a>
-                );
-              })}
-              {onOpenRegister && (
-                <a
-                  href="/register"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onOpenRegister();
-                  }}
-                  style={{
-                    color: '#f2dd7c',
-                    fontWeight: 700,
-                    textDecoration: 'none',
-                    padding: '2px 8px',
-                    borderRadius: '4px',
-                    border: '1px solid rgba(242, 221, 124, 0.35)',
-                    background: 'rgba(192, 57, 43, 0.18)',
-                    marginLeft: '4px',
-                  }}
-                >
-                  Registration Portal →
-                </a>
-              )}
+          {list.length ? (
+            <ul className="sc-grid">
+              {list.map(d => (
+                <li key={d.id}>
+                  <button className="frame sc-card" onClick={() => open(d)}>
+                    <span className="kanji sc-jp" aria-hidden="true">{d.japaneseName}</span>
+                    <span className="sc-code">{d.code}</span>
+                    <span className="h-md sc-name">{d.name}</span>
+                    <span className="sc-domain">{d.domain}</span>
+                    <span className="sc-events">
+                      {d.events.slice(0, 4).map(e => <span key={e.id}>{e.name}</span>)}
+                    </span>
+                    <span className="ce-go">{d.events.length} competitions <span aria-hidden="true">→</span></span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="frame sc-empty">
+              <p className="h-md">Nothing matches “{q}”</p>
+              <button className="btn ghost" onClick={() => { setQ(''); setTab('all'); }}>Clear the search</button>
             </div>
           )}
 
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: '12px',
-              fontSize: '0.8rem',
-              color: '#958776',
-            }}
-          >
-            <div>Kanuru, Vijayawada, Andhra Pradesh - 520007</div>
-            <div>Official Portal: https://supragna2k27.in</div>
-          </div>
-        </footer>
-      </main>
+          <nav className="sc-switch" aria-label="Other schools">
+            <span className="eyebrow">Other schools</span>
+            <div>
+              {SCHOOLS.map(s => (
+                <a key={s.id} href={s.route} onClick={go(s.route)} aria-current={s.id === config.id ? 'page' : undefined}>
+                  <span className="kanji" aria-hidden="true">{s.kanji}</span>{s.name}
+                </a>
+              ))}
+            </div>
+            <a className="btn" href="/register" onClick={e => { if (onOpenRegister) { e.preventDefault(); onOpenRegister(); } }}>Register for {config.shortName}</a>
+          </nav>
+        </div>
+      </section>
 
-      {/* Department Detail Modal */}
-      <DepartmentDetailModal
-        dept={selectedDept}
-        schoolName={config.name}
-        onClose={() => setSelectedDept(null)}
-        onRegisterEvent={onSelectEvent}
-      />
-    </div>
+      <dialog ref={dlg} className="sc-dialog" onClose={() => setDept(null)} onClick={e => { if (e.target === dlg.current) dlg.current.close(); }}>
+        {dept && (
+          <div className="sc-dialog-in">
+            <header className="sc-dialog-head">
+              <div>
+                <span className="eyebrow">{dept.code} · {config.name}</span>
+                <h2 className="h-lg">{dept.name}</h2>
+                <p className="lede">{dept.description}</p>
+              </div>
+              <button className="sc-close" onClick={() => dlg.current?.close()} aria-label="Close">×</button>
+            </header>
+            <ol className="sc-ev">
+              {dept.events.map((e, i) => (
+                <li key={e.id} className="frame">
+                  <div className="sc-ev-top">
+                    <span className="ce-num">{String(i + 1).padStart(2, '0')} · {e.category}</span>
+                    <h3 className="h-md">{e.name}</h3>
+                    <p className="sc-tag">{e.tagline}</p>
+                  </div>
+                  <p>{e.about}</p>
+                  <dl className="sc-facts">
+                    <div><dt>When</dt><dd>{e.schedule}</dd></div>
+                    <div><dt>Where</dt><dd>{e.venue}</dd></div>
+                    <div><dt>Team</dt><dd>{e.teamSize}</dd></div>
+                  </dl>
+                  {e.rules.length > 0 && <ul className="sc-rules">{e.rules.map(r => <li key={r}>{r}</li>)}</ul>}
+                  <button className="btn" onClick={() => { dlg.current?.close(); onSelectEvent?.(e, dept); }}>Register for {e.name}</button>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+      </dialog>
+    </PageShell>
   );
-};
+}

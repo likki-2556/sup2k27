@@ -1,47 +1,54 @@
-import BackButton from '../components/backButton/BackButton';
-import styles from './Gallery.module.scss';
+import { useEffect, useRef, useState } from 'react';
+import { Helmet } from 'react-helmet';
+import PageShell from '../../site/PageShell';
 import galleryItemList from './galleryItemList';
-import GalleryItem from './GalleryItem';
-import { useRef, useState } from 'react';
-import ImagePopup from './ImagePopup';
+import '../inner.css';
 
-import photogLogo from '/images/gallery/photog white logo.png'
+const sized = (src: string, w: number) => src.replace('/gallery/', '/gallery/responsive/').replace('.webp', `-${w}.webp`);
 
-function Gallery() {
+export default function Gallery() {
+  const dlg = useRef<HTMLDialogElement>(null);
+  const [i, setI] = useState(0);
+  const n = galleryItemList.length;
+  const step = (d: number) => setI(x => (x + d + n) % n);
 
-    const [isPopupOpen, setIsPopupOpen] = useState(false);
-    const activeImageIndex = useRef<number>(0);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (!dlg.current?.open) return;
+      if (e.key === 'ArrowRight') step(1);
+      if (e.key === 'ArrowLeft') step(-1);
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-    const handleGalleryItemClick = (index: number) => {
-        activeImageIndex.current = index;
-        setIsPopupOpen(true);
-    }
-
-
-
-    return (
-        <div className={styles.galleryPage}>
-            <div className={styles.background} />
-            <BackButton className={styles.backButton} to="/" />
-            <h1 className={styles.galleryTitle}>Gallery</h1>
-            <div className={styles.galleryContent}>
-                {
-                    galleryItemList.map((galleryItem, index) => 
-                        <GalleryItem 
-                            key={index} 
-                            galleryItem={galleryItem} 
-                            index={index} 
-                            onClick={() => handleGalleryItemClick(index)}
-                        />
-                    )
-                }
-            </div>
-            <footer>
-                <img className={styles.footerImage} src={photogLogo} />
-            </footer>
-            {isPopupOpen && <ImagePopup index={activeImageIndex.current} onClose={() => setIsPopupOpen(false)} />}
+  return (
+    <PageShell kanji="写" eyebrow="Gallery" title={<>Moments <span className="gold">from the festival</span></>}>
+      <Helmet><title>Gallery | SUPRAGNA 2K27</title></Helmet>
+      <section className="sp-section ga">
+        <div className="wrap">
+          <ul className="ga-grid">
+            {galleryItemList.map((g, k) => (
+              <li key={g.src}>
+                <button className="ga-item" onClick={() => { setI(k); dlg.current?.showModal(); }} aria-label={`Open image ${k + 1} of ${n}`}>
+                  <img src={sized(g.src, 800)} srcSet={`${sized(g.src, 400)} 400w, ${sized(g.src, 800)} 800w`} sizes="(max-width: 700px) 92vw, (max-width: 1100px) 45vw, 30vw"
+                    alt="" loading={k < 6 ? 'eager' : 'lazy'} decoding="async" style={g.modifiers} />
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
-    )
+      </section>
+      <dialog ref={dlg} className="ga-box" onClick={e => { if (e.target === dlg.current) dlg.current.close(); }}>
+        <img src={galleryItemList[i].src} alt={`Gallery image ${i + 1} of ${n}`} />
+        <div className="ga-bar">
+          <button className="btn ghost" onClick={() => step(-1)} aria-label="Previous image">←</button>
+          <span className="fineprint">{i + 1} / {n}</span>
+          <button className="btn ghost" onClick={() => step(1)} aria-label="Next image">→</button>
+          <button className="btn" onClick={() => dlg.current?.close()}>Close</button>
+        </div>
+      </dialog>
+    </PageShell>
+  );
 }
-
-export default Gallery;

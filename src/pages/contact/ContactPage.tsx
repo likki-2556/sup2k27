@@ -1,66 +1,53 @@
-import ContactGallery from './components/contactGallery/ContactGallery';
-import styles from './Contact.module.scss';
-import doors from '/images/contact/DoorsCombined.webp';
-import doorsMobile from '/images/contact/DoorsMobile.webp';
-import BackButton from '../components/backButton/BackButton';
-import { useEffect, useState } from 'react';
+import { Helmet } from 'react-helmet';
+import PageShell from '../../site/PageShell';
+import { SocialIcon } from '../../site/SiteFooter';
+import { COMMITTEE, SOCIALS } from '../../data/festival';
+import contacts from './components/contactGallery/contacts';
+import '../../home/home.css';
+import '../inner.css';
 
-interface HoriBarDetails {
-    numOfBars: number,
-    firstBarPos: number,
-    barGap: number
-}
+// ponytail: every student contact in contacts.ts shares one phone number, so only the shared email is shown.
+const EMAIL = contacts[0]?.email ?? 'contact@supragna2k27.in';
 
-export default function Contact() {
-
-    const [isMobile, setIsMobile] = useState<boolean>(window.innerWidth <= 900)
-    const [horiBarDetails, setHoriBarDetails] = useState<HoriBarDetails>();
-
-    useEffect(() => {
-        const handleResize = () => setIsMobile(window.innerWidth <= 900);
-
-        window.addEventListener("resize", handleResize)
-
-        return () => window.removeEventListener("resize", handleResize)
-    }, [])
-
-    return (
-        <div className={styles.contactPageWrapper}>
-             <title>Contact Us | SUPRAGNA2K27</title>
-            <meta
-                name="description"
-                content="Contact the organizers of SUPRAGNA2K27. Find key contact information for student coordinators, and get in touch with us for sponsorships, registrations, or queries."
-            />
-            <div className={styles.contactPageBg}>
-                {
-                    Array(horiBarDetails?.numOfBars).fill(null).map((_, i) =>
-                        <div
-                            className={styles.horiBar}
-                            key={i}
-                            style={{
-                                top: `${i*(horiBarDetails?.barGap || 0) + (horiBarDetails?.firstBarPos || 0)}px`
-                            }}
-                        >
-                            {
-                                Array(isMobile ? 5 : 3).fill(null).map(() => <div />)
-                            }
-                        </div>
-                    )
-                }
+export default function ContactPage() {
+  return (
+    <PageShell kanji="便" eyebrow="Contact" title={<>Write <span className="gold">to us</span></>}
+      lede="Questions about events, registration or partnering with the festival.">
+      <Helmet>
+        <title>Contact | SUPRAGNA 2K27</title>
+        <meta name="description" content="Contact the SUPRAGNA 2K27 organising team at Siddhartha Academy of Higher Education, Vijayawada." />
+      </Helmet>
+      <section className="sp-section">
+        <div className="wrap ct-grid">
+          <div className="frame ct-card">
+            <span className="tag">Email</span>
+            <a className="ct-big" href={`mailto:${EMAIL}`}>{EMAIL}</a>
+            <span className="tag">Follow</span>
+            <div className="socials">
+              {SOCIALS.map(s => <a key={s.id} href={s.href} target="_blank" rel="noreferrer"><SocialIcon id={s.id} /> {s.handle}</a>)}
             </div>
-            <div className={styles.contactPage} style={{backgroundImage: `url(${isMobile ? doorsMobile : doors})`}} >
-                    {/* <div className={styles.contactBg}> */}
-                    {/* <img className={styles.contactBgImg} src={door1} />
-                    <img className={styles.contactBgImg} src={door2} /> */}
-                    {/* <div className={styles.contactBgImg} style={{backgroundImage: door1}} />
-                    <div className={styles.contactBgImg} style={{backgroundImage: door2}} />
-                </div> */}
-
-                <div className={styles.contactContent}>
-                    <ContactGallery setHoriBarDetails={setHoriBarDetails} />
-                </div>
-                <BackButton className={styles.contactBB} />
+            <span className="tag">Venue</span>
+            <p className="ct-venue">Siddhartha Academy of Higher Education<br />Kanuru, Vijayawada, Andhra Pradesh</p>
+            <a className="btn ghost" href="https://www.google.com/maps/search/?api=1&query=Siddhartha+Academy+of+Higher+Education+Vijayawada" target="_blank" rel="noreferrer">See the area</a>
+          </div>
+          <div className="ct-people">
+            <div className="cm-block">
+              <span className="tag">Convener</span>
+              <p className="cm-name">{COMMITTEE.convener.name}</p><p className="cm-role">{COMMITTEE.convener.role}</p>
+              <span className="tag" style={{ marginTop: 24 }}>Co-Convener</span>
+              <p className="cm-name">{COMMITTEE.coConvener.name}</p><p className="cm-role">{COMMITTEE.coConvener.role}</p>
             </div>
+            <div className="cm-block">
+              <span className="tag">Central Coordinators</span>
+              {COMMITTEE.coordinators.map(p => <div key={p.name}><p className="cm-name">{p.name}</p><p className="cm-role">{p.role}</p></div>)}
+            </div>
+            <div className="cm-block">
+              <span className="tag">Student team</span>
+              <ul className="ct-team">{contacts.map(c => <li key={c.name}>{c.name}</li>)}</ul>
+            </div>
+          </div>
         </div>
-    );
+      </section>
+    </PageShell>
+  );
 }

@@ -25,3 +25,6 @@ dist-ssr
 *.sw?
 .secrets
 .wrangler/
+
+# Local working notes
+PROJECT_NOTES.md
