@@ -1,4 +1,7 @@
 import {useEffect, useRef, useState} from "react";
+// ponytail: unused since the redesign (PROJECT_NOTES §140); loose YT type keeps tsc -b passing until it is deleted
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+declare global { interface Window { YT?: any; onYouTubeIframeAPIReady?: () => void } }
 let apiPromise: Promise<void> | undefined;
 function loadApi() {
   if (window.YT?.Player) return Promise.resolve();

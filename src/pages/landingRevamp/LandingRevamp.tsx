@@ -697,7 +697,7 @@ export default function LandingRevamp({
           <div className={styles.bottomOverlay} />
           <div className={styles.aboutUsContainer} ref={aboutUsContRef}>
             <div className={styles.aboutUsWrapper} ref={aboutUsWrapperRef}>
-              <div style={{minHeight: "100svh"}}>{aboutVisible && <Suspense fallback={null}><AboutUs isBackBtn={false} /></Suspense>}</div>
+              <div style={{minHeight: "100svh"}}>{aboutVisible && <Suspense fallback={null}><AboutUs /></Suspense>}</div>
               <div className={styles.aboutUsBottom} id="aboutUsBottom" />
             </div>
             {aboutUsContRef.current &&
