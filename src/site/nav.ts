@@ -5,7 +5,7 @@ export const NAV_LINKS = [
   { href: '/', label: 'Home', kanji: '家' },
   { href: '/events', label: 'Events', kanji: '祭' },
   { href: '/aboutus', label: 'About', kanji: '志' },
-  { href: '/gallery', label: 'Gallery', kanji: '写' },
+  // { href: '/gallery', label: 'Gallery', kanji: '写' }, // parked until photos/videos arrive
   { href: '/sponsors', label: 'Sponsors', kanji: '援' },
   { href: '/mediaPartners', label: 'Media Partners', kanji: '報' },
   { href: '/brochure', label: 'Brochure', kanji: '冊' },

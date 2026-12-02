@@ -67,7 +67,7 @@ export default function App() {
     "brochure",
     "sponsors",
     "mediaPartners",
-    "gallery",
+    // "gallery", // ponytail: parked until event photos/videos arrive; uncomment here + nav.ts + sitemap.xml
     "schools",
     "school-of-engineering",
     "school-of-science",
