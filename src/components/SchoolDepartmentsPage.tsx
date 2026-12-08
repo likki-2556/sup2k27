@@ -1,10 +1,11 @@
+import PageMetadata from '../site/PageMetadata';
 import { useMemo, useRef, useState } from 'react';
-import { Helmet } from 'react-helmet';
 import type { CompetitionEvent, DepartmentItem } from '../data/engineeringDepartments';
 import type { SchoolId, SchoolPageConfig } from '../data/schoolsData';
 import { SCHOOLS } from '../data/festival';
 import PageShell from '../site/PageShell';
-import { useGo } from '../site/nav';
+import { useGo, siteHref } from '../site/nav';
+import EventDetails, { CoordinatorContacts } from './EventDetails';
 import './school.css';
 
 export interface SchoolPageProps {
@@ -20,20 +21,17 @@ export interface SchoolPageProps {
 export function SchoolDepartmentsPage({ config, onSelectEvent, onOpenRegister }: SchoolPageProps & { config: SchoolPageConfig }) {
   const go = useGo();
   const [q, setQ] = useState('');
-  const [tab, setTab] = useState('all');
   const [dept, setDept] = useState<DepartmentItem | null>(null);
   const dlg = useRef<HTMLDialogElement>(null);
   const school = SCHOOLS.find(s => s.id === config.id)!;
   const total = config.departments.reduce((n, d) => n + d.events.length, 0);
 
   const list = useMemo(() => {
-    const match = config.filterTabs.find(t => t.id === tab)?.matchIds;
     const needle = q.trim().toLowerCase();
     return config.departments
-      .filter(d => !match || match.includes(d.id))
       .filter(d => !needle || [d.name, d.code, d.domain, ...d.events.map(e => e.name)].some(x => x.toLowerCase().includes(needle)))
       .sort((a, b) => a.alphabeticalOrder - b.alphabeticalOrder);
-  }, [config, q, tab]);
+  }, [config, q]);
 
   const open = (d: DepartmentItem) => { setDept(d); dlg.current?.showModal(); };
 
@@ -44,7 +42,7 @@ export function SchoolDepartmentsPage({ config, onSelectEvent, onOpenRegister }:
       title={<>{config.name.replace(config.shortName, '')}<span className="gold">{config.shortName}</span></>}
       lede={`${config.departments.length} ${config.departments.length === 1 ? 'department' : 'departments'} · ${total} competitions · 19 & 20 February 2027`}
     >
-      <Helmet><title>{`${config.name} | SUPRAGNA 2K27`}</title></Helmet>
+      <PageMetadata><title>{`${config.name} | SUPRAGNA 2K27`}</title></PageMetadata>
       <section className="sp-section sc-body">
         <div className="wrap">
           <div className="sc-tools">
@@ -52,13 +50,16 @@ export function SchoolDepartmentsPage({ config, onSelectEvent, onOpenRegister }:
               <span className="fineprint">Search</span>
               <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={config.searchPlaceholder} />
             </label>
-            {config.filterTabs.length > 1 && (
-              <div className="sc-tabs" role="group" aria-label="Filter departments">
-                {config.filterTabs.map(t => (
-                  <button key={t.id} className="chip" aria-pressed={tab === t.id} onClick={() => setTab(t.id)}>{t.label}</button>
+            <nav className="sc-switch sc-switch-top" aria-label="Other schools">
+              <div>
+                {SCHOOLS.map(s => (
+                  <a key={s.id} href={siteHref(s.route)} onClick={go(s.route)} aria-current={s.id === config.id ? 'page' : undefined}>
+                    <span className="kanji" aria-hidden="true">{s.kanji}</span>{s.name}
+                  </a>
                 ))}
               </div>
-            )}
+              <a className="btn sc-register" href={siteHref(`/register?school=${config.id}`)} onClick={e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return; if (onOpenRegister) { e.preventDefault(); onOpenRegister(); } }}>Register for {config.shortName}</a>
+            </nav>
           </div>
 
           {list.length ? (
@@ -71,7 +72,7 @@ export function SchoolDepartmentsPage({ config, onSelectEvent, onOpenRegister }:
                     <span className="h-md sc-name">{d.name}</span>
                     <span className="sc-domain">{d.domain}</span>
                     <span className="sc-events">
-                      {d.events.slice(0, 4).map(e => <span key={e.id}>{e.name}</span>)}
+                      {d.events.map(e => <span key={e.id}>{e.name}</span>)}
                     </span>
                     <span className="ce-go">{d.events.length} competitions <span aria-hidden="true">→</span></span>
                   </button>
@@ -81,21 +82,10 @@ export function SchoolDepartmentsPage({ config, onSelectEvent, onOpenRegister }:
           ) : (
             <div className="frame sc-empty">
               <p className="h-md">Nothing matches “{q}”</p>
-              <button className="btn ghost" onClick={() => { setQ(''); setTab('all'); }}>Clear the search</button>
+              <button className="btn ghost" onClick={() => setQ('')}>Clear the search</button>
             </div>
           )}
 
-          <nav className="sc-switch" aria-label="Other schools">
-            <span className="eyebrow">Other schools</span>
-            <div>
-              {SCHOOLS.map(s => (
-                <a key={s.id} href={s.route} onClick={go(s.route)} aria-current={s.id === config.id ? 'page' : undefined}>
-                  <span className="kanji" aria-hidden="true">{s.kanji}</span>{s.name}
-                </a>
-              ))}
-            </div>
-            <a className="btn" href="/register" onClick={e => { if (onOpenRegister) { e.preventDefault(); onOpenRegister(); } }}>Register for {config.shortName}</a>
-          </nav>
         </div>
       </section>
 
@@ -106,26 +96,21 @@ export function SchoolDepartmentsPage({ config, onSelectEvent, onOpenRegister }:
               <div>
                 <span className="eyebrow">{dept.code} · {config.name}</span>
                 <h2 className="h-lg">{dept.name}</h2>
-                <p className="lede">{dept.description}</p>
               </div>
               <button className="sc-close" onClick={() => dlg.current?.close()} aria-label="Close">×</button>
             </header>
+            <div className="sc-department-summary">
+              <p className="lede">{dept.description}</p>
+              {dept.publishedContacts && <CoordinatorContacts contacts={dept.publishedContacts} />}
+            </div>
             <ol className="sc-ev">
               {dept.events.map((e, i) => (
                 <li key={e.id} className="frame">
                   <div className="sc-ev-top">
                     <span className="ce-num">{String(i + 1).padStart(2, '0')} · {e.category}</span>
                     <h3 className="h-md">{e.name}</h3>
-                    <p className="sc-tag">{e.tagline}</p>
                   </div>
-                  <p>{e.about}</p>
-                  <dl className="sc-facts">
-                    <div><dt>When</dt><dd>{e.schedule}</dd></div>
-                    <div><dt>Where</dt><dd>{e.venue}</dd></div>
-                    <div><dt>Team</dt><dd>{e.teamSize}</dd></div>
-                  </dl>
-                  {e.rules.length > 0 && <ul className="sc-rules">{e.rules.map(r => <li key={r}>{r}</li>)}</ul>}
-                  <button className="btn" onClick={() => { dlg.current?.close(); onSelectEvent?.(e, dept); }}>Register for {e.name}</button>
+                  <EventDetails event={e} onRegister={() => { dlg.current?.close(); onSelectEvent?.(e, dept); }} />
                 </li>
               ))}
             </ol>

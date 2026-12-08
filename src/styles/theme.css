@@ -67,7 +67,7 @@ button { font: inherit; color: inherit; }
 .sp-ground::after { content: ""; position: absolute; inset: 0; background-image: var(--grain); opacity: 0.55; mix-blend-mode: overlay; }
 
 .sp-page { position: relative; min-height: 100vh; }
-.sp-page .wrap { position: relative; z-index: 2; }
+.sp-page .wrap { position: relative; z-index: 3; }
 .wrap { width: var(--wrap); margin-inline: auto; }
 
 /* ---------- type ---------- */
@@ -99,7 +99,8 @@ button { font: inherit; color: inherit; }
   transition: transform var(--t-1) var(--ease-out), background-color var(--t-2) var(--ease-out), border-color var(--t-2), box-shadow var(--t-2);
   box-shadow: inset 0 0 0 1px rgba(243, 210, 122, 0.35), 0 10px 30px -12px rgba(179, 18, 31, 0.7);
 }
-.btn:hover { --bg: var(--vermilion); transform: translateY(-2px); }
+.btn { border-color: rgba(217, 164, 65, 0.65); }
+.btn:hover { --bg: var(--vermilion); transform: translateY(-2px); border-color: var(--gold-hi); box-shadow: inset 0 0 0 1px rgba(243, 210, 122, 0.35), 0 8px 28px -12px rgba(217, 164, 65, 0.5); }
 .btn:active { transform: translateY(0) scale(0.97); }
 .btn.ghost { --bg: transparent; border-color: var(--line); box-shadow: none; color: var(--gold-hi); }
 .btn.ghost:hover { --bg: rgba(217, 164, 65, 0.08); border-color: var(--gold); }
@@ -124,6 +125,17 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
   box-shadow: inset 0 0 0 4px rgba(13, 5, 6, 0.6), inset 0 0 0 5px rgba(217, 164, 65, 0.16);
   backdrop-filter: blur(2px);
 }
+/* Fine corner brackets carry the gold detailing across cards without filling them. */
+.frame::after {
+  content: ""; position: absolute; inset: 7px; pointer-events: none; border-radius: inherit;
+  background:
+    linear-gradient(var(--gold), var(--gold)) left top / 18px 1px no-repeat,
+    linear-gradient(var(--gold), var(--gold)) left top / 1px 18px no-repeat,
+    linear-gradient(var(--gold), var(--gold)) right bottom / 18px 1px no-repeat,
+    linear-gradient(var(--gold), var(--gold)) right bottom / 1px 18px no-repeat;
+  opacity: 0.7; transition: opacity var(--t-2);
+}
+.frame:is(:hover, :focus-within)::after { opacity: 1; }
 .tag {
   display: inline-block; padding: 6px 14px; background: var(--crimson); color: var(--cream);
   font-family: var(--f-head); font-weight: 600; letter-spacing: 0.22em; font-size: 12px; text-transform: uppercase;
@@ -157,6 +169,18 @@ a.medallion:hover { transform: translateY(-4px) scale(1.03); box-shadow: 0 0 0 3
 .sp-section { position: relative; padding-block: clamp(88px, 12vw, 160px); }
 .sec-head { display: grid; gap: 18px; margin-bottom: clamp(40px, 6vw, 72px); }
 .sec-head.center { justify-items: center; text-align: center; }
+.sec-head::after {
+  content: ""; display: block; width: 112px; height: 9px; margin-top: 3px;
+  background:
+    linear-gradient(45deg, transparent 25%, var(--gold-hi) 25% 75%, transparent 75%) center / 7px 7px no-repeat,
+    linear-gradient(90deg, transparent, var(--gold)) left center / 45px 1px no-repeat,
+    linear-gradient(90deg, var(--gold), transparent) right center / 45px 1px no-repeat;
+  opacity: 0.85;
+}
+.page-band::after {
+  content: ""; position: absolute; inset: auto var(--gutter) 0; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--gold-lo), var(--gold-hi), var(--gold-lo), transparent); opacity: 0.6;
+}
 
 /* page shell header band */
 .page-band { padding: calc(var(--nav-h) + clamp(48px, 8vw, 110px)) 0 clamp(40px, 6vw, 72px); position: relative; overflow: hidden; }
@@ -168,6 +192,7 @@ a.medallion:hover { transform: translateY(-4px) scale(1.03); box-shadow: 0 0 0 3
 
 /* footer */
 .sp-footer { position: relative; z-index: 2; border-top: 1px solid var(--line); padding: 48px 0 40px; background: rgba(13, 5, 6, 0.8); }
+.sp-footer::before { content: ""; position: absolute; inset: -1px 0 auto; height: 1px; background: linear-gradient(90deg, transparent, var(--gold), var(--gold-hi), var(--gold), transparent); pointer-events: none; }
 .sp-footer .row { display: flex; flex-wrap: wrap; gap: 24px 40px; justify-content: space-between; align-items: center; }
 .socials { display: flex; flex-wrap: wrap; gap: 10px; }
 .socials a {

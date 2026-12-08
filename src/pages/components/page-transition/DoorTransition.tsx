@@ -1,5 +1,5 @@
 import { useEffect, useRef, type RefObject } from "react";
-import { motion, useAnimation } from "framer-motion";
+import { motion, useAnimation, type MotionStyle } from "framer-motion";
 import styles from "./style.module.scss";
 import Door1Image from "/images/doors/Door1.png";
 import Door2Image from "/images/doors/Door2.webp";
@@ -19,6 +19,15 @@ interface Props {
   targetPageRef: RefObject<string | null>;
 }
 
+const START = {
+  outerLeft: "-200%",
+  innerLeft: "-300%",
+  innerRight: "300%",
+  outerRight: "200%",
+};
+
+type DoorStyle = MotionStyle & { "--dx": string };
+
 export default function DoorTransition({
   phase,
   onClosed,
@@ -32,12 +41,7 @@ export default function DoorTransition({
   const c4 = useAnimation();
   const closeSoundRef = useRef<HTMLAudioElement | null>(null);
 
-  const START = {
-    outerLeft: "-200%",
-    innerLeft: "-300%",
-    innerRight: "300%",
-    outerRight: "200%",
-  };
+
   const isLoading = false;
   void targetPageRef;
 
@@ -133,28 +137,28 @@ export default function DoorTransition({
         src={Door1Image}
         alt="Door1"
         className={`${styles.door} ${styles.door1}`}
-        style={{ "--dx": START.outerLeft } as any}
+        style={{ "--dx": START.outerLeft } as DoorStyle}
         animate={c1}
       />
       <motion.img
         src={Door2Image}
         alt="Door2"
         className={`${styles.door} ${styles.door2}`}
-        style={{ "--dx": START.innerLeft } as any}
+        style={{ "--dx": START.innerLeft } as DoorStyle}
         animate={c2}
       />
       <motion.img
         src={Door3Image}
         alt="Door3"
         className={`${styles.door} ${styles.door3}`}
-        style={{ "--dx": START.innerRight } as any}
+        style={{ "--dx": START.innerRight } as DoorStyle}
         animate={c3}
       />
       <motion.img
         src={Door4Image}
         alt="Door4"
         className={`${styles.door} ${styles.door4}`}
-        style={{ "--dx": START.outerRight } as any}
+        style={{ "--dx": START.outerRight } as DoorStyle}
         animate={c4}
       />
       {

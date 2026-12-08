@@ -1,16 +1,20 @@
 import { useEffect, useRef } from 'react';
 import type { Pt } from './draw';
-import { Dragon3D, headReach, loadDragon } from './dragon3d';
-import { Path, ctrlLength } from './path';
+import { Dragon3D, loadDragon } from './dragon3d';
+import { Path, ctrlLength, followScroll } from './path';
 import { Breath } from './breath';
+import { dragonLeadIn, heroDeparture } from './leadIn';
+import { schoolRowPath } from './schoolRowPath';
+import { schoolFlightLane } from './schoolFlightLane';
+import { aboutBodyWidth, aboutLeadIn, aboutSchoolEntry, aboutCommitteeLane, aboutSchoolExitLane, aboutSchoolExit, aboutScrollStops } from './aboutFlight';
 
 /**
  * The home page dragon. One fixed canvas behind the content.
  * Elements marked `data-dragon="<order>"` are waypoints; `data-dragon-coil` adds a loop after one.
- * Scroll moves the head along the path and an idle wave keeps it breathing. A soft right margin keeps the whole
- * dragon, head and mane included, on screen.
+ * Scroll moves the head along the path and an idle wave keeps it breathing.
+ * Turns may extend off-screen so the body never gets squeezed against the viewport edge.
  */
-export default function DragonTrail() {
+export default function DragonTrail({ variant = 'default' }: { variant?: 'default' | 'about' }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const glRef = useRef<HTMLCanvasElement>(null);
 
@@ -21,43 +25,108 @@ export default function DragonTrail() {
     const PER = 24;
     let vw = 0, vh = 0, dpr = 1, W = 40, L = 1000;
     let path: Path | null = null;
+    let aboutProfileDistance: number | undefined;
+    let isSchoolRow = false;
     let trig: number[] = [], sAt: number[] = [];
     let s = NaN, t = 0, last = performance.now(), raf = 0, disposed = false;
     const breath = new Breath();
     const d3 = Dragon3D.for(glRef.current!);
 
     const build = () => {
+      const previousTarget = path ? target() : NaN;
+      const previousLength = L;
       vw = cv.clientWidth; vh = cv.clientHeight;
       dpr = Math.min(window.devicePixelRatio || 1, vw < 700 ? 1.5 : 2);
       cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);
-      W = Math.max(36, Math.min(78, vw * 0.052));
+      W = variant === 'about' ? aboutBodyWidth(vw) : Math.max(68, Math.min(144, vw * 0.105));
       d3.resize(vw, vh, Math.min(dpr, 1.75));
       L = d3.lengthFor(W);
       const sy = window.scrollY;
       const els = [...document.querySelectorAll<HTMLElement>('[data-dragon]')]
-        .sort((a, b) => Number(a.dataset.dragon) - Number(b.dataset.dragon));
+        // Phones have no inter-column gutter: begin at the school medallions
+        // rather than drawing the long body across the introductory paragraphs.
+        .filter(el => !(variant === 'about' && vw <= 900 && (el.hasAttribute('data-dragon-gutter') || el.hasAttribute('data-dragon-hero'))))
+        .sort((a, b) => {
+          const order = Number(a.dataset.dragon) - Number(b.dataset.dragon);
+          return variant === 'about' && vw > 900 && a.closest('.sch-path') && b.closest('.sch-path') ? -order : order;
+        });
       if (!els.length) { path = null; return; }
       const ctrl: Pt[] = [];
       const anchorIdx: number[] = [];
+      let profileAnchor: number | undefined;
+      const aboutSchools = variant === 'about' && vw > 900 ? els.filter(el => el.closest('.sch-path')) : [];
+      const lastSchool = aboutSchools.at(-1);
+      const lastSchoolRect = lastSchool?.getBoundingClientRect();
       const clampX = (x: number) => Math.max(vw * 0.06, Math.min(vw * 0.94, x));
-      // lead-in so the whole body is already on stage at the top of the page
-      ctrl.push({ x: -0.25 * vw, y: 1.15 * vh }, { x: 0.12 * vw, y: 0.92 * vh }, { x: 0.42 * vw, y: 1.02 * vh });
+      isSchoolRow = vw > 760 && els.length > 1 && els.every(el => el.closest('.sch-path'));
+      if (isSchoolRow) {
+        const row = schoolRowPath(els.map(el => {
+          const r = el.getBoundingClientRect();
+          return { x: r.left + r.width / 2, y: r.top + r.height / 2 + sy };
+        }), vw, vh);
+        ctrl.push(...row.points);
+        anchorIdx.push(...row.anchorIndices);
+      } else {
       els.forEach((el, i) => {
         const r = el.getBoundingClientRect();
         const a = { x: r.left + r.width / 2, y: r.top + r.height / 2 + sy };
+        if (variant === 'about' && (el.hasAttribute('data-dragon-gutter') || el.hasAttribute('data-dragon-hero'))) {
+          const split = el.closest('section')!.querySelector('.about-flight-copy')!.getBoundingClientRect();
+          a.x = Math.min(vw - W * 1.6, split.right - W * 1.5);
+          if (el.hasAttribute('data-dragon-hero')) {
+            const hero = document.querySelector('.page-band')!.getBoundingClientRect();
+            a.y = hero.top + sy + hero.height * 0.6;
+          } else {
+            const section = el.closest('section')!.getBoundingClientRect();
+            a.y = section.top + sy + section.height * 0.62;
+          }
+        }
+        if (el.closest('.ev-rows') || (vw <= 760 && el.closest('.sch-path'))) {
+          a.x = schoolFlightLane(a, vw).x;
+        }
+        if (el === aboutSchools.at(-2)) a.y += W * 0.28;
+        if (el === lastSchool) {
+          a.x += W * 0.60;
+          a.y += W * 0.95;
+        }
+        if (variant === 'about' && (el.hasAttribute('data-dragon-committee') || el.hasAttribute('data-dragon-footer'))) {
+          const section = el.closest('section')!.getBoundingClientRect();
+          const wrap = el.closest('section')!.querySelector('.wrap')!.getBoundingClientRect();
+          a.x = aboutCommitteeLane(vw, W, wrap.left);
+          if (lastSchoolRect) a.x = aboutSchoolExitLane(lastSchoolRect.left + lastSchoolRect.width / 2, a.x, W);
+          a.y = section.top + sy + section.height * Number(el.dataset.dragonCommittee ?? 1);
+          if (el.hasAttribute('data-dragon-footer')) {
+            const footer = document.querySelector('.sp-footer')!.getBoundingClientRect();
+            a.y = footer.top + sy + footer.height * 0.4;
+          }
+        }
+        if (i === 0) {
+          if (variant === 'about') {
+            ctrl.push(...aboutLeadIn(a, L, vh, W, el.hasAttribute('data-dragon-hero')));
+          } else if (el.classList.contains('ev-anchor')) {
+            ctrl.push({ x: a.x + W * 4, y: a.y - L }, { x: a.x + W * 2, y: a.y - L * 0.45 });
+          } else ctrl.push(...dragonLeadIn(vw, vh, W, a));
+        }
         if (i > 0) {
           const p = ctrl[ctrl.length - 1];
-          if (Math.abs(a.y - p.y) > 220) {
-            const swing = (i % 2 ? 1 : -1) * vw * 0.32;
-            ctrl.push({ x: clampX((p.x + a.x) / 2 + swing), y: (p.y + a.y) / 2 });
-          } else {
-            ctrl.push({ x: (p.x + a.x) / 2, y: (p.y + a.y) / 2 + (i % 2 ? -1 : 1) * Math.min(70, vh * 0.08) });
+          if (variant === 'about' && (el.hasAttribute('data-dragon-committee') || el.hasAttribute('data-dragon-footer'))) {
+            if (lastSchool && els[i - 1] === lastSchool) {
+              profileAnchor = Math.max(0, ctrl.length - 2);
+              ctrl.push(...aboutSchoolExit(p, a));
+            } else ctrl.push({ x: a.x, y: (p.y + a.y) / 2 });
+          } else if (variant === 'about' && el.hasAttribute('data-dragon-gutter')) {
+            ctrl.push({ x: a.x + W * 0.25, y: p.y + W * 2 }, { x: a.x + W * 0.15, y: a.y - W * 2 });
+          } else if (variant === 'about' && el.closest('.sch-path') && els[i - 1].hasAttribute('data-dragon-gutter')) {
+            const title = el.closest('section')?.querySelector('.sec-head')?.getBoundingClientRect();
+            ctrl.push(...aboutSchoolEntry(p, a, title ? title.top + sy : a.y - vh * 0.4, W, vw));
+          } else if (i === 1 && els[0].classList.contains('h-dragon-rest')) {
+            ctrl.push(...heroDeparture(vh, W, p, a));
           }
         }
         anchorIdx.push(ctrl.length);
         ctrl.push(a);
         if (el.hasAttribute('data-dragon-coil')) {
-          const R = Math.min(150, vw * 0.13);
+          const R = Math.max(W * 3.5, Math.min(150, vw * 0.13));
           const dir = a.x > vw / 2 ? -1 : 1;
           const c = { x: a.x + dir * R, y: a.y };
           const a0 = dir > 0 ? Math.PI : 0;
@@ -68,15 +137,23 @@ export default function DragonTrail() {
         }
       });
       const lastA = ctrl[ctrl.length - 1];
-      ctrl.push({ x: clampX(lastA.x + vw * 0.2), y: lastA.y + vh * 0.6 }, { x: lastA.x - vw * 0.1, y: lastA.y + vh * 1.4 });
+      if (variant === 'about' && vw > 900) {
+        ctrl.push({ x: -W * 4, y: lastA.y + W }, { x: -W * 5, y: lastA.y + vh * 1.4 });
+      } else ctrl.push({ x: clampX(lastA.x + vw * 0.2), y: lastA.y + vh * 0.6 }, { x: lastA.x - vw * 0.1, y: lastA.y + vh * 1.4 });
+      }
       path = new Path(ctrl, PER);
+      aboutProfileDistance = profileAnchor === undefined ? undefined : ctrlLength(path, profileAnchor, PER);
       sAt = anchorIdx.map(i => ctrlLength(path!, i, PER));
       trig = [];
       anchorIdx.forEach((ai, i) => {
         const docY = ctrl[ai].y;
         trig.push(i === 0 ? 0 : Math.max(docY - vh * 0.58, trig[i - 1] + 70));
       });
+      if (variant === 'about' && els.at(-1)?.hasAttribute('data-dragon-footer')) {
+        trig = aboutScrollStops(trig, Math.max(0, document.documentElement.scrollHeight - vh));
+      }
       if (Number.isNaN(s)) s = target();
+      else if (Number.isFinite(previousTarget)) s = target() + (s - previousTarget) * (L / previousLength);
     };
 
     const target = () => {
@@ -95,48 +172,29 @@ export default function DragonTrail() {
       if (disposed) return;
       const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
       last = now;
+      if (document.querySelector('.tx[data-phase="opening"]')) {
+        // The transition owns the screen. Avoid skinning two dragons at once.
+        if (!reduce) raf = requestAnimationFrame(frame);
+        return;
+      }
       if (!reduce) t += dt;
-      const tg = target() + (reduce ? 0 : Math.sin(t * 0.9) * 12);
-      s = reduce || !Number.isFinite(s) ? tg : s + (tg - s) * (1 - Math.exp(-dt * 5));
+      const tg = target();
+      s = reduce ? tg : followScroll(s, tg, dt, W);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, vw, vh);
       if (path) {
         const sy = window.scrollY;
-        const step = W * 0.2;
-        const spine = path.spine(s - L, s, step).map(p => ({ x: p.x, y: p.y - sy }));
-        const n = spine.length;
-        for (let i = 0; i < n; i++) {
-          const u = i / (n - 1);
-          const a = spine[Math.max(0, i - 1)], b = spine[Math.min(n - 1, i + 1)];
-          const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
-          const env = Math.min(1, u * 5) * (1 - 0.7 * Math.max(0, (u - 0.85) / 0.15));
-          const wave = reduce ? 0 : Math.sin(u * 5 - t * 1.4) * W * 0.5 * env;
-          spine[i] = { x: spine[i].x - (dy / len) * wave, y: spine[i].y + (dx / len) * wave };
-        }
-        // smooth out kinks from the path's control points so the long 3D body reads as one fluid curve
-        for (let pass = 0; pass < 5; pass++) {
-          const r = Math.max(2, Math.round(n / 16));
-          const src = spine.map(p => ({ ...p }));
-          for (let i = 1; i < n - 1; i++) {
-            let x = 0, y = 0, c = 0;
-            for (let k = -r; k <= r; k++) { const j = Math.min(n - 1, Math.max(0, i + k)); x += src[j].x; y += src[j].y; c++; }
-            spine[i] = { x: x / c, y: y / c };
-          }
-        }
-        // soft right margin: anything heading past it eases back, leaving room for the head and mane in front
-        const lim = vw - Math.max(24, vw * 0.04) - headReach(W), soft = W * 3;
-        for (let i = 0; i < n; i++) {
-          const x = spine[i].x, e = x - (lim - soft);
-          if (e > 0) spine[i] = { x: lim - soft * Math.exp(-e / soft), y: spine[i].y };
-        }
+        const spine = path.glide(s - L, s, W * 0.24, W * 2.5)
+          .map(p => ({ x: p.x, y: p.y - sy, z: 0 }));
         const minY = Math.min(...spine.map(p => p.y)), maxY = Math.max(...spine.map(p => p.y));
         const onStage = maxY > -W * 4 && minY < vh + W * 4;
         L = d3.lengthFor(W);
-        if (onStage && d3.ready) d3.setSpine(spine.map((p, i) => ({ ...p, z: reduce ? 0 : Math.sin((i / (n - 1)) * 4 - t * 1.1) * W * 1.6 })));
+        const profileStart = aboutProfileDistance === undefined ? undefined : (aboutProfileDistance - (s - L)) / L;
+        if (onStage && d3.ready) d3.setSpine(spine, W, profileStart);
         else d3.visible = false;
         d3.render();
         const mouth = d3.mouth(W);
-        breath.update(dt, t, mouth, W, reduce ? 'off' : 'cycle', d3.jawOpen());
+        breath.update(dt, t, mouth, W, reduce || variant === 'about' ? 'off' : 'cycle', d3.jawOpen());
         breath.draw(ctx, mouth, W);
       }
       if (!reduce) raf = requestAnimationFrame(frame);
@@ -157,12 +215,12 @@ export default function DragonTrail() {
       ro.disconnect();
       window.removeEventListener('scroll', kick);
     };
-  }, []);
+  }, [variant]);
 
   return (
     <>
       <canvas ref={glRef} className="dragon-canvas" aria-hidden="true" />
-      <canvas ref={ref} className="dragon-canvas" aria-hidden="true" />
+      <canvas ref={ref} className="dragon-canvas dragon-breath-canvas" aria-hidden="true" />
     </>
   );
 }

@@ -1,5 +1,5 @@
 import styles from "./Contact.module.scss";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import door1 from "/images/contact/Door1.webp";
 import door2 from "/images/contact/Door2.webp";
 import door1mobile from "/images/contact/Door1Mobile.png";
@@ -45,6 +45,7 @@ export default function ContactDoors({
   const calculateHoriBarPos = (contactItems: HTMLCollection) => {
     // const contactItems = document.getElementsByClassName(styles.contactItem);
     const firstRowItem = contactItems[0];
+    if (!firstRowItem) return;
     const firstRowRelPos = firstRowItem.getBoundingClientRect().top;
 
     const secondRowItem = contactItems[window.innerWidth <= 1300 ? 1 : 3];
@@ -70,13 +71,13 @@ export default function ContactDoors({
   };
 
   const { contextSafe } = useGSAP();
-  const animateContactItems = contextSafe((angle: number) => {
+  const animateContactItems = useMemo(() => contextSafe((angle: number) => {
     const angleLimit = 30;
     if (Math.abs(angle) >= angleLimit) return;
 
     gsap.to(`.${styles.contactItemsLeft}`, { rotateZ: angle });
     gsap.to(`.${styles.contactItemsRight}`, { rotateZ: -angle });
-  });
+  }), [contextSafe]);
 
   useGSAP(() => {
     gsap.registerPlugin(ScrollTrigger);
@@ -166,7 +167,7 @@ export default function ContactDoors({
         "resize",
         debouncedHandleResize
       );
-  }, []);
+  }, [animateContactItems, isMobile, isTab]);
 
   // useEffect(() => {
   //     ScrollTrigger.refresh();

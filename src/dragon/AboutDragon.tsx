@@ -1,0 +1,7 @@
+import DragonTrail from './DragonTrail';
+import './aboutDragon.css';
+
+/** Scroll-linked flight scaled for the About layout. */
+export default function AboutDragon() {
+  return <DragonTrail variant="about" />;
+}

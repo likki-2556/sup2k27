@@ -21,6 +21,7 @@ export default function ContactGallery({ setHoriBarDetails }: { setHoriBarDetail
         const calculateHoriBarPos = () => {
             const contactItems = document.getElementsByClassName(styles.contactItem);
             const firstRowItem = contactItems[0];
+            if (!firstRowItem) return;
             const firstRowRelPos = firstRowItem.getBoundingClientRect().top
 
             const secondRowItem = contactItems[window.innerWidth <= 1300 ? 1 : 3]
@@ -50,7 +51,7 @@ export default function ContactGallery({ setHoriBarDetails }: { setHoriBarDetail
         window.addEventListener("resize", handleResize)
 
         return () => window.removeEventListener("resize", handleResize)
-    }, [])
+    }, [setHoriBarDetails])
 
     return (
         <div className={styles.contactContent}>

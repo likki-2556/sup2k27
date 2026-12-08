@@ -1,3 +1,4 @@
+import PageMetadata from '../../site/PageMetadata';
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useEffect, useRef, useState, lazy, Suspense } from "react";
@@ -32,7 +33,6 @@ import Lenis from "lenis";
 
 import { useMainHamStore } from "../../utils/store";
 import ContactDoors from "../contact/ContactDoors";
-import { Helmet } from "react-helmet";
 import ScrollLabel from "./components/ScrollLabel";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -145,14 +145,14 @@ export default function LandingRevamp({
       audioRef.current?.paused ? styles.soundLine2 : styles.soundLine,
       audioRef.current?.paused ? styles.soundCross2 : styles.soundCross,
     ]);
-  }, [audioRef.current?.paused]);
+  }, [audioRef, audioRef.current?.paused]);
 
   useEffect(() => {
     if (overlayIsActive) {
       const timer = setTimeout(() => setRemoveGif(), 1200);
       return () => clearTimeout(timer);
     }
-  }, [overlayIsActive]);
+  }, [overlayIsActive, setRemoveGif]);
 
   useEffect(() => {
     if (removeGif && wrapperRef.current) {
@@ -711,9 +711,9 @@ export default function LandingRevamp({
           {/* <div className={styles.bottomSpacer} ref={bottomSpacerRef}/> */}
         </div>
       </main>
-      <Helmet>
+      <PageMetadata>
         <title>SUPRAGNA2K27 | National Techno-Cultural & Management Festival</title>
-      </Helmet>
+      </PageMetadata>
     </>
   );
 }

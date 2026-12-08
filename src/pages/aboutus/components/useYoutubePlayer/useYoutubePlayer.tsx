@@ -1,7 +1,16 @@
 import {useEffect, useRef, useState} from "react";
-// ponytail: unused since the redesign (PROJECT_NOTES §140); loose YT type keeps tsc -b passing until it is deleted
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-declare global { interface Window { YT?: any; onYouTubeIframeAPIReady?: () => void } }
+interface YouTubePlayer {
+  destroy(): void;
+  loadVideoById(id: string): void;
+  getPlayerState(): number;
+  pauseVideo(): void;
+  playVideo(): void;
+}
+interface YouTubeApi {
+  Player: new (element: HTMLElement, options: Record<string, unknown>) => YouTubePlayer;
+  PlayerState: { PLAYING: number; ENDED: number };
+}
+declare global { interface Window { YT?: YouTubeApi; onYouTubeIframeAPIReady?: () => void } }
 let apiPromise: Promise<void> | undefined;
 function loadApi() {
   if (window.YT?.Player) return Promise.resolve();
@@ -16,7 +25,7 @@ function loadApi() {
   return apiPromise;
 }
 export const useYouTubePlayer = (videos: string[], containerRef: React.RefObject<HTMLDivElement | null>) => {
-  const playerRef = useRef<any>(null);
+  const playerRef = useRef<YouTubePlayer | null>(null);
   const mounted = useRef(true);
   const pending = useRef(false);
   const currentRef = useRef(0);
@@ -31,24 +40,27 @@ export const useYouTubePlayer = (videos: string[], containerRef: React.RefObject
   const nextVideo = () => loadByIndex((currentRef.current + 1) % videos.length);
   const prevVideo = () => loadByIndex((currentRef.current - 1 + videos.length) % videos.length);
   const togglePlayPause = async () => {
+    if (!videos.length) { setError(true); return; }
     if (pending.current) return;
     if (playerRef.current) {
-      if (playerRef.current.getPlayerState() === window.YT.PlayerState.PLAYING) playerRef.current.pauseVideo();
+      if (playerRef.current.getPlayerState() === window.YT?.PlayerState.PLAYING) playerRef.current.pauseVideo();
       else playerRef.current.playVideo();
       return;
     }
     pending.current = true; setError(false);
     try {
       await loadApi();
-      if (!mounted.current || !containerRef.current) return;
+      if (!mounted.current || !containerRef.current) { pending.current = false; return; }
+      const yt = window.YT;
+      if (!yt) throw new Error('Video player unavailable');
       const mount = document.createElement("div"); containerRef.current.replaceChildren(mount);
-      playerRef.current = new window.YT.Player(mount, {
+      playerRef.current = new yt.Player(mount, {
         host: "https://www.youtube-nocookie.com", height: "100%", width: "100%", videoId: videos[currentRef.current],
         playerVars: {autoplay: 1, controls: 1, rel: 0},
         events: {
           onReady: () => {pending.current = false; playerRef.current?.playVideo()},
           onError: () => {pending.current = false; setError(true)},
-          onStateChange: (event: any) => {if(!mounted.current) return; setIsPlaying(event.data === window.YT.PlayerState.PLAYING); if(event.data === window.YT.PlayerState.ENDED) nextVideo()},
+          onStateChange: (event: { data: number }) => {if(!mounted.current) return; setIsPlaying(event.data === yt.PlayerState.PLAYING); if(event.data === yt.PlayerState.ENDED) nextVideo()},
         }
       });
     } catch {if(mounted.current) setError(true); pending.current = false}

@@ -12,7 +12,7 @@ export default function DrawingPreloader({
   className?: string;
   onEnter: () => void;
 }) {
-  const overlaySetActive = useOverlayStore((state: any) => state.setActive);
+  const overlaySetActive = useOverlayStore((state) => state.setActive);
   const [progress, setProgress] = useState(0);
   const [isAnimating, setIsAnimating] = useState(false);
   const [viewportWidth, setViewportWidth] = useState(window.innerWidth);

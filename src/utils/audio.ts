@@ -74,7 +74,7 @@ class SoundEngine {
 
       osc.start();
       osc.stop(this.ctx.currentTime + 0.45);
-    } catch {}
+    } catch { /* Audio may be unavailable or blocked by the browser. */ }
   }
 
   /**
@@ -101,7 +101,7 @@ class SoundEngine {
 
       osc.start();
       osc.stop(this.ctx.currentTime + 0.1);
-    } catch {}
+    } catch { /* Audio may be unavailable or blocked by the browser. */ }
   }
 }
 

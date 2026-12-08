@@ -1,8 +1,14 @@
+import PageMetadata from './site/PageMetadata';
 import { useNavigate, useLocation } from "react-router-dom";
-import { useState, useRef, useEffect, createContext, lazy, Suspense, useCallback, startTransition } from "react";
+import { useState, useRef, useLayoutEffect, lazy, Suspense, useCallback, startTransition } from "react";
+
+/** Runs only when the destination and its lazy page have committed inside Suspense. */
+function RouteReady({ route, onReady }: { route: string; onReady: (route: string) => void }) {
+  useLayoutEffect(() => onReady(route), [route, onReady]);
+  return null;
+}
 
 const Homepage = lazy(() => import("./home/Home"));
-const Registration = lazy(() => import("./pages/registration/Registration"));
 const PageTransition = lazy(() => import("./transition/FireDragonTransition"));
 const AboutUs = lazy(() => import("./pages/aboutus/AboutUs"));
 const Contact = lazy(() => import("./pages/contact/ContactPage"));
@@ -18,11 +24,11 @@ const ArtsCommercePage = lazy(() => import("./ArtsCommerceDepartmentsPage"));
 const LawPage = lazy(() => import("./LawDepartmentsPage"));
 
 const routeImports = {
+  home: () => import("./home/Home"),
   aboutus: () => import("./pages/aboutus/AboutUs"),
   contact: () => import("./pages/contact/ContactPage"),
   comingSoon: () => import("./pages/comingSoon/ComingSoon"),
   events: () => import("./events/EventsHub"),
-  register: () => import("./pages/registration/Registration"),
   brochure: () => import("./pages/brochure/Brochure"),
   sponsors: () => import("./pages/sponsers/Sponers"),
   mediaPartners: () => import("./pages/mediaPartners/MediaPartners"),
@@ -38,54 +44,48 @@ const routeImports = {
 const routeCache = new Map<string, Promise<unknown>>();
 function preloadRoute(path: string) {
   const cleanPath = path.split("?")[0].replace(/^\/|\/$/g, "");
-  const key = cleanPath as keyof typeof routeImports;
+  const key = (cleanPath || 'home') as keyof typeof routeImports;
   if (!(key in routeImports)) return Promise.resolve();
   if (!routeCache.has(key)) routeCache.set(key, routeImports[key]().catch(error => {routeCache.delete(key); throw error}));
   return routeCache.get(key)!;
 }
 
-export const navContext = createContext<{ goToPage?: (page: string) => void; preloadPage?: (page: string) => void }>(
-  {}
-);
+import { navContext } from "./navigationContext";
 
 const Brochure = lazy(() => import("./pages/brochure/Brochure"));
 const Sponsors = lazy(() => import("./pages/sponsers/Sponers"));
 const MediaPatners = lazy(() => import("./pages/mediaPartners/MediaPartners"));
 const Gallery = lazy(() => import("./pages/gallery/Gallery"));
 
+const pageList = [
+  "home",
+  "register",
+  "events",
+  "aboutus",
+  "contact",
+  "brochure",
+  "sponsors",
+  "mediaPartners",
+  // "gallery", // ponytail: parked until event photos/videos arrive; uncomment here + nav.ts + sitemap.xml
+  "schools",
+  "school-of-engineering",
+  "school-of-science",
+  "school-of-management",
+  "school-of-arts-and-commerce",
+  "school-of-law",
+];
+
 export default function App() {
   useCanonicalUrl("https://supragna2k27.in");
   const navigate = useNavigate();
   const location = useLocation();
 
-  const pageList = [
-    "home",
-    "register",
-    "events",
-    "aboutus",
-    "contact",
-    "brochure",
-    "sponsors",
-    "mediaPartners",
-    // "gallery", // ponytail: parked until event photos/videos arrive; uncomment here + nav.ts + sitemap.xml
-    "schools",
-    "school-of-engineering",
-    "school-of-science",
-    "school-of-management",
-    "school-of-arts-and-commerce",
-    "school-of-law",
-  ];
-
-  const [currentPage, setCurrentPage] = useState<
-    (typeof pageList)[number] | "comingSoon"
-  >(() => {
-    const rawPath = location.pathname.split("?")[0].replace(/^\/|\/$/g, "");
-    return rawPath === ""
+  const rawPath = location.pathname.split("?")[0].replace(/^\/|\/$/g, "");
+  const currentPage = rawPath === ""
       ? "home"
       : pageList.includes(rawPath)
-      ? (rawPath as (typeof pageList)[number])
+      ? rawPath
       : "comingSoon";
-  });
 
   const [routeError, setRouteError] = useState(false);
 
@@ -97,43 +97,53 @@ export default function App() {
 
   const isPreloading = false;
   const nextRoute = useRef<string | null>(null);
+  const handingOff = useRef(false);
+  const navigationRequest = useRef(0);
 
-  useEffect(() => {
-    const rawPath = location.pathname.split("?")[0].replace(/^\/|\/$/g, "");
-    setCurrentPage(
-      rawPath === ""
-        ? "home"
-        : pageList.includes(rawPath)
-        ? (rawPath as typeof currentPage)
-        : "comingSoon"
-    );
-  }, [location.pathname]);
+  const revealDestination = useCallback((route: string) => {
+    if (!handingOff.current || route !== nextRoute.current) return;
+    window.scrollTo(0, 0);
+    handingOff.current = false;
+    nextRoute.current = null;
+    setDoorPLPercentageLoaded(0);
+    setDoorPhase("idle");
+  }, []);
 
   const handleDoorsClosed = useCallback(async () => {
     const target = nextRoute.current;
     if (!target) return;
     setDoorPhase("waiting");
     try {
-      await Promise.all([preloadRoute(target), new Promise(r => setTimeout(r, 700))]); // hold on the torii
-      startTransition(() => navigate(target, {state:{startAnimation:true}}));
-      window.scrollTo(0, 0);
-      requestAnimationFrame(() => requestAnimationFrame(() => setDoorPhase("opening")));
+      await Promise.all([
+        preloadRoute(target),
+        // Keep the cover up until the supplied model is ready for its exit flight.
+        import('./dragon/dragon3d').then(({ loadDragon }) => loadDragon()).catch(() => {}),
+      ]);
+      setDoorPhase("opening");
     } catch {
       setRouteError(true);
       setDoorPhase("opening");
     }
     setDoorPLPercentageLoaded(100);
-  }, [navigate]);
+  }, []);
 
   const handleDoorsOpened = useCallback(() => {
+    const target = nextRoute.current;
+    if (target && !routeError) {
+      // Keep the cover until React Router has committed the destination page.
+      handingOff.current = true;
+      navigate(target, {state:{startAnimation:true}});
+      return;
+    }
     setDoorPhase("idle");
     nextRoute.current = null;
     setDoorPLPercentageLoaded(0);
-  }, []);
+  }, [navigate, routeError]);
 
-  const goToPage = (path: string) => {
+  const goToPage = (path: string, { transition = false }: { transition?: boolean } = {}) => {
     const cleanPath = path.split("?")[0];
     if (doorPhase !== "idle") return;
+    const request = ++navigationRequest.current;
     if (location.pathname === cleanPath) {
       if (path.includes("?") && location.search !== path.slice(path.indexOf("?"))) {
         navigate(path);
@@ -142,10 +152,16 @@ export default function App() {
     }
     setRouteError(false);
     void preloadRoute(path).catch(() => {});
-    nextRoute.current = path;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      void preloadRoute(path).then(() => { startTransition(() => navigate(path)); window.scrollTo(0, 0); }).catch(() => setRouteError(true));
-    } else setDoorPhase("closing");
+    if (!transition || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      void preloadRoute(path).then(() => {
+        if (request !== navigationRequest.current) return;
+        startTransition(() => navigate(path, { state: { startAnimation: true } }));
+        window.scrollTo(0, 0);
+      }).catch(() => { if (request === navigationRequest.current) setRouteError(true); });
+    } else {
+      nextRoute.current = path;
+      setDoorPhase("closing");
+    }
   };
 
   return (
@@ -158,14 +174,14 @@ export default function App() {
         percentageLoaded={doorPLPercentageLoaded}
         targetPageRef={nextRoute}
       /></Suspense>}
-      <Suspense fallback={<div className="page-loading" role="status">Loading…</div>}>
+      <Suspense fallback={<PageMetadata><title>SUPRAGNA2K27</title><div className="page-loading" role="status">Loading…</div></PageMetadata>}>
       <h1 style={{ display: "none" }}>SUPRAGNA2K27</h1>
 
       {!isPreloading && currentPage === "home" && (
         <Homepage />
       )}
 
-      {!isPreloading && currentPage === "register" && <Registration />}
+      {!isPreloading && currentPage === "register" && <ComingSoon registration />}
 
       {!isPreloading && currentPage === "events" && <Events />}
 
@@ -273,6 +289,7 @@ export default function App() {
       {!isPreloading && currentPage === "comingSoon" && <ComingSoon />}
       {!isPreloading && currentPage === "sponsors" && <Sponsors />}
       {!isPreloading && currentPage === "mediaPartners" && <MediaPatners />}
+      <RouteReady route={location.pathname + location.search} onReady={revealDestination} />
     </Suspense>
     </navContext.Provider>
   );
