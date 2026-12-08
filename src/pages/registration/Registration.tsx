@@ -6,7 +6,6 @@ import PageShell from '../../site/PageShell';
 import { FEES } from '../../data/festival';
 import { SPONSOR_PHONE } from '../../data/payment';
 import { registrationContext } from '../../data/registrationContext';
-import { BankDetails, UpiCard } from './PayCard';
 import oneDayQr from './campx-one-day.jpg';
 import twoDaysQr from './campx-two-days.jpg';
 import './register.css';
@@ -45,22 +44,19 @@ export default function Registration() {
   );
 
   const sponsorship = (
-    <div className="wrap rg-grid">
+    <div className="wrap">
       <div className="rg-main">
         <div className="frame rg-done">
           <span className="tag">Sponsorship</span>
           <h2 className="h-lg">Partner with SUPRAGNA 2K27</h2>
           <p className="lede">
-            Call the sponsorship team to agree your package. Then pay by UPI or bank transfer and send the
-            transaction ID to the same number.
+            Call the sponsorship team to discuss your package.
           </p>
           <div className="rg-actions">
             <a className="btn rg-call" href={`tel:${SPONSOR_PHONE.tel}`}><FiPhone aria-hidden="true" /> Call {SPONSOR_PHONE.display}</a>
           </div>
         </div>
-        <UpiCard title="Pay by UPI" />
       </div>
-      <BankDetails />
     </div>
   );
 
@@ -68,11 +64,11 @@ export default function Registration() {
     <PageShell kanji={sponsor ? '援' : '登'} eyebrow={sponsor ? 'Sponsorship' : 'Registration · per person'}
       title={sponsor ? <>Become a <span className="gold">sponsor</span></> : <>Get your <span className="gold">pass</span></>}
       lede={sponsor
-        ? 'Put your brand in front of the festival. Talk to the team, then pay by UPI or bank transfer.'
+        ? 'Put your brand in front of the festival. Talk to the team about sponsorship.'
         : 'Rs. 300 for one day or Rs. 500 for both days. One pass covers central events and school competitions on the days it is valid. Each event’s eligibility and team limits still apply.'}>
       <PageMetadata>
         <title>{`${sponsor ? 'Sponsorship' : 'Register'} | SUPRAGNA 2K27`}</title>
-        <meta name="description" content="Register for SUPRAGNA 2K27, 19 & 20 February 2027. Rs. 300 for one day, Rs. 500 for two days. Sponsorship by UPI or bank transfer." />
+        <meta name="description" content="Register for SUPRAGNA 2K27, 19 & 20 February 2027. Rs. 300 for one day, Rs. 500 for two days. Contact the team for sponsorship." />
       </PageMetadata>
       <section className="sp-section rg">
         <div className="wrap no-print">
