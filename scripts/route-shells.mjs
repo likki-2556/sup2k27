@@ -2,7 +2,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 
 export const ROUTE_TITLES = {
   '': 'SUPRAGNA 2K27 | 19 & 20 February 2027',
-  events: 'Events & Competitions', aboutus: 'About', register: 'Registration Coming Soon', contact: 'Contact',
+  events: 'Events & Competitions', aboutus: 'About', register: 'Register', contact: 'Contact',
   sponsors: 'Sponsors', mediaPartners: 'Media Partners', brochure: 'Brochure',
   'school-of-engineering': 'School of Engineering', 'school-of-science': 'School of Science',
   'school-of-management': 'School of Management', 'school-of-arts-and-commerce': 'School of Arts & Commerce',
