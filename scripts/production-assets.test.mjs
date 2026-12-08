@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ARCHIVED_MODELS, excludeArchivedModels } from './production-assets.mjs';
+import { ARCHIVED_MODELS, excludeArchivedModels, excludeArchivedPublicAssets } from './production-assets.mjs';
 
 test('build exclusion preserves active and source models and rejects a newly referenced archive', async () => {
   const root = await mkdtemp(join(tmpdir(), 'supragna-assets-'));
@@ -18,5 +18,22 @@ test('build exclusion preserves active and source models and rejects a newly ref
     assert.equal(await readFile(join(root, 'original.glb'), 'utf8'), 'original creative asset');
     await writeFile(join(source, 'loader.ts'), 'load("models/dragon.glb")');
     await assert.rejects(excludeArchivedModels(output, source), /runtime reference/);
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test('public asset cleanup preserves a newly referenced file and its source copy', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'supragna-public-'));
+  const output = join(root, 'dist'), source = join(root, 'src'), publicDir = join(root, 'public');
+  try {
+    for (const dir of [output, publicDir]) {
+      await mkdir(join(dir, 'images'), { recursive: true });
+      await writeFile(join(dir, 'images', 'scroll_registration.png'), 'archive');
+      await writeFile(join(dir, 'images', 'registration_bg.png'), 'referenced');
+    }
+    await mkdir(source);
+    await writeFile(join(output, 'index.html'), '<img src="/images/registration_bg.png">');
+    assert.deepEqual(await excludeArchivedPublicAssets(output, source), { count: 1, bytes: 7 });
+    assert.equal(await readFile(join(output, 'images', 'registration_bg.png'), 'utf8'), 'referenced');
+    assert.equal(await readFile(join(publicDir, 'images', 'scroll_registration.png'), 'utf8'), 'archive');
   } finally { await rm(root, { recursive: true, force: true }); }
 });
