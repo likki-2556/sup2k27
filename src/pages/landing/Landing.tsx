@@ -62,7 +62,6 @@ export default function Landing({
 }: {
   goToPage: (path: string) => void;
 }) {
-  //@ts-ignore
   const overlayIsActive = useOverlayStore((state) => state.isActive);
   const removeGif = useOverlayStore((state) => state.removeGif);
   const setRemoveGif = useOverlayStore((state) => state.setRemoveGif);
@@ -243,7 +242,7 @@ export default function Landing({
         setRemoveGif();
       }, 3000);
     }
-  }, [overlayIsActive]);
+  }, [overlayIsActive, setRemoveGif]);
 
   useEffect(() => {
     if (removeGif && wrapperRef.current) {

@@ -66,8 +66,8 @@ export function useFanAnimation(
         angle = (-20 * Math.PI) / 180 + Math.PI + Math.random() * (Math.PI / 3);
       }
 
-      let dx = Math.cos(angle) * distance;
-      let dy = -Math.sin(angle) * distance;
+      const dx = Math.cos(angle) * distance;
+      const dy = -Math.sin(angle) * distance;
 
       gsap.fromTo(
         img,
@@ -156,10 +156,10 @@ export function useFanAnimation(
       intervalId = window.setInterval(
         () => {
           if (isMobile) {
-            const corners = ["top-right", "bottom-left"];
+            const corners = ["top-right", "bottom-left"] as const;
             const randomCorner = corners[
               Math.floor(Math.random() * corners.length)
-            ] as any;
+            ];
             spawnFromCorner(randomCorner);
           } else {
             spawnIcon(`.${styles.fan1}`, true);

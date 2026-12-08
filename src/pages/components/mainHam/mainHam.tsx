@@ -6,7 +6,7 @@ import { useRef, useEffect } from "react";
 // import { gsap } from "gsap";
 // import { useGSAP } from "@gsap/react";
 
-export default function mainHam({
+export default function MainHam({
   goToPage,
 }: {
   goToPage: (path: string) => void;
@@ -263,7 +263,7 @@ export default function mainHam({
             className={item.classNameDiv}
             onClick={() => {
               if (item.url.startsWith("http")) {
-                window.open(item.url, "_blank");
+                window.open(item.url, "_blank", "noopener,noreferrer");
               } else {
                 goToPage(item.url);
                 // setMainHamOpen(false);

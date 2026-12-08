@@ -1,6 +1,6 @@
-import { Helmet } from 'react-helmet';
+import PageMetadata from './PageMetadata';
 import PageShell from './PageShell';
-import { useGo } from './nav';
+import { useGo, siteHref } from './nav';
 import '../pages/inner.css';
 
 // ponytail: the old pages listed invented company names; partners show as "to be announced" until real logos arrive.
@@ -12,7 +12,7 @@ export default function PartnersPage({ kind }: { kind: 'sponsors' | 'media' }) {
     <PageShell kanji={sponsors ? '援' : '報'} eyebrow={sponsors ? 'Sponsors' : 'Media partners'}
       title={sponsors ? <>Partners <span className="gold">of the festival</span></> : <>Media <span className="gold">partners</span></>}
       lede="Partners for SUPRAGNA 2K27 will be announced here. Want your brand in front of the whole campus for two days?">
-      <Helmet><title>{sponsors ? 'Sponsors' : 'Media Partners'} | SUPRAGNA 2K27</title></Helmet>
+      <PageMetadata><title>{`${sponsors ? 'Sponsors' : 'Media Partners'} | SUPRAGNA 2K27`}</title></PageMetadata>
       <section className="sp-section pt">
         <div className="wrap">
           {tiers.map(([label, count]) => (
@@ -28,8 +28,8 @@ export default function PartnersPage({ kind }: { kind: 'sponsors' | 'media' }) {
           <div className="pt-cta">
             <p className="h-md">Partner with SUPRAGNA 2K27</p>
             {sponsors
-              ? <a className="btn" href="/register?for=sponsorship" onClick={go('/register?for=sponsorship')}>Sponsor the festival <span className="arrow" aria-hidden="true">→</span></a>
-              : <a className="btn" href="/contact" onClick={go('/contact')}>Contact the team <span className="arrow" aria-hidden="true">→</span></a>}
+              ? <a className="btn" href={siteHref('/register?for=sponsorship')} onClick={go('/register?for=sponsorship')}>Sponsor the festival <span className="arrow" aria-hidden="true">→</span></a>
+              : <a className="btn" href={siteHref('/contact')} onClick={go('/contact')}>Contact the team <span className="arrow" aria-hidden="true">→</span></a>}
           </div>
         </div>
       </section>

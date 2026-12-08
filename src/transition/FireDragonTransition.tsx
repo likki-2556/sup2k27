@@ -1,7 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { Dragon3D } from '../dragon/dragon3d';
 import { Breath } from '../dragon/breath';
-import { Path } from '../dragon/path';
+import { transitionFlight } from './flight';
 import { createFire } from './fire';
 import './transition.css';
 
@@ -13,7 +13,7 @@ const TITLES: Record<string, [string, string]> = {
   brochure: ['冊', 'Brochure'], 'school-of-engineering': ['工', 'Engineering'], 'school-of-science': ['理', 'Science'],
   'school-of-management': ['経', 'Management'], 'school-of-arts-and-commerce': ['芸', 'Arts & Commerce'], 'school-of-law': ['法', 'Law'],
 };
-const CLOSE_MS = 900, OPEN_MS = 1400;
+const CLOSE_MS = 650, OPEN_MS = 1500;
 const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
 
 /**
@@ -40,22 +40,29 @@ export default function FireDragonTransition({ phase, onClosed, onOpened, target
 
   useEffect(() => {
     const fc = fireCv.current!, dc = dragonCv.current!;
-    const vw = dc.clientWidth, vh = dc.clientHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, vw < 700 ? 1.5 : 2);
-    fc.width = Math.round(vw * 0.5); fc.height = Math.round(vh * 0.5); // fire is soft; half resolution keeps it fast
-    dc.width = Math.round(vw * dpr); dc.height = Math.round(vh * dpr);
-    const fire = createFire(fc);
-    if (!fire) root.current?.classList.add('no-gl');
     const ctx = dc.getContext('2d')!;
     const d3 = Dragon3D.for(glCv.current!);
-    d3.resize(vw, vh, Math.min(dpr, 1.5));
-    const W = Math.max(44, Math.min(96, vw * 0.06));
-    const body = d3.lengthFor(W);
-    const path = new Path([
-      { x: -1.1 * vw, y: 0.6 * vh }, { x: -0.4 * vw, y: 0.48 * vh }, { x: 0.05 * vw, y: 0.62 * vh }, { x: 0.45 * vw, y: 0.46 * vh },
-      { x: 0.85 * vw, y: 0.6 * vh }, { x: 1.3 * vw, y: 0.46 * vh }, { x: 2.0 * vw, y: 0.56 * vh },
-    ], 30);
-    const breath = new Breath();
+    let vw = 0, vh = 0, dpr = 1, W = 66, body = 0;
+    let flight: ReturnType<typeof transitionFlight> | null = null;
+    let breath = new Breath();
+    const resize = () => {
+      const width = dc.clientWidth, height = dc.clientHeight;
+      const ratio = Math.min(window.devicePixelRatio || 1, width < 700 ? 1.5 : 2);
+      if (width <= 0 || height <= 0 || (width === vw && height === vh && ratio === dpr)) return;
+      vw = width; vh = height; dpr = ratio;
+      fc.width = Math.max(1, Math.round(vw * 0.5)); fc.height = Math.max(1, Math.round(vh * 0.5));
+      dc.width = Math.round(vw * dpr); dc.height = Math.round(vh * dpr);
+      d3.resize(vw, vh, Math.min(dpr, 1.5));
+      W = Math.max(66, Math.min(144, vw * 0.095));
+      body = d3.lengthFor(W);
+      flight = transitionFlight(vw, vh, body, W * 3);
+      breath = new Breath();
+    };
+    resize();
+    const observer = new ResizeObserver(resize);
+    observer.observe(dc);
+    const fire = createFire(fc);
+    if (!fire) root.current?.classList.add('no-gl');
     const t0 = performance.now();
     let last = t0, raf = 0;
 
@@ -68,12 +75,16 @@ export default function FireDragonTransition({ phase, onClosed, onOpened, target
       let wipe = -1;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, vw, vh);
-      if (st.phase === 'opening') {
-        const head = body + ease(x) * (path.length - body);
+      if (st.phase === 'opening' && flight) {
+        const { path, start, end } = flight;
+        // The tail must reach the off-screen exit before the page can change.
+        // Ease into the crossing and carry speed through the visible section.
+        const progress = x + 0.28 * x * (1 - x) * (2 * x - 1);
+        const head = start + progress * (end - start);
         const spine = path.spine(head - body, head, W * 0.22);
         const hx = spine[spine.length - 1].x;
         wipe = hx / vw - 0.04;
-        d3.setSpine(spine.map((p, i) => ({ ...p, z: Math.sin(i / spine.length * 8 - t * 3) * W * 1.6 })));
+        d3.setSpine(spine.map(p => ({ ...p, z: 0 })));
         d3.render();
         const mouth = d3.mouth(W);
         breath.update(dt, t, mouth, W, 'fire');
@@ -89,7 +100,7 @@ export default function FireDragonTransition({ phase, onClosed, onOpened, target
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
-    return () => { cancelAnimationFrame(raf); fire?.dispose(); d3.release(); };
+    return () => { cancelAnimationFrame(raf); observer.disconnect(); fire?.dispose(); d3.release(); };
   }, []);
 
   return (

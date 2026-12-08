@@ -1,5 +1,5 @@
+import PageMetadata from '../../site/PageMetadata';
 import { useEffect, useRef, useState } from 'react';
-import { Helmet } from 'react-helmet';
 import PageShell from '../../site/PageShell';
 import galleryItemList from './galleryItemList';
 import '../inner.css';
@@ -25,7 +25,7 @@ export default function Gallery() {
 
   return (
     <PageShell kanji="写" eyebrow="Gallery" title={<>Moments <span className="gold">from the festival</span></>}>
-      <Helmet><title>Gallery | SUPRAGNA 2K27</title></Helmet>
+      <PageMetadata><title>Gallery | SUPRAGNA 2K27</title></PageMetadata>
       <section className="sp-section ga">
         <div className="wrap">
           <ul className="ga-grid">

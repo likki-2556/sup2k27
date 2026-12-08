@@ -1,7 +1,7 @@
+import PageMetadata from './site/PageMetadata';
 import DrawingPreloader from "./pages/components/drawingPreloader/DrawingPreloader";
 import useOverlayStore from "./utils/store";
 import LandingRevamp from "./pages/landingRevamp/LandingRevamp";
-import { Helmet } from "react-helmet";
 import BreadCrumb from "./pages/components/breadCrumb/BreadCrumb";
 import bgMusic from "/sounds/bg-music2.mp3";
 import { useRef } from "react";
@@ -41,7 +41,7 @@ export default function Supragna2K27Home({
   };
   return (
     <div>
-      <Helmet>
+      <PageMetadata>
         <title>SUPRAGNA2K27 | National Techno-Cultural & Management Festival</title>
         <meta
           name="description"
@@ -81,7 +81,7 @@ export default function Supragna2K27Home({
         <meta name="twitter:url" content="https://x.com/supragna_2k27" />
         <meta name="twitter:site" content="@supragna_2k27" />
         <meta name="twitter:creator" content="@supragna_2k27" />
-      </Helmet>
+      </PageMetadata>
       <BreadCrumb data={breadcrumbJsonLd} />
       <div
         style={

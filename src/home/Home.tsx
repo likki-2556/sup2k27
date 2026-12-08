@@ -1,10 +1,10 @@
+import PageMetadata from '../site/PageMetadata';
 import { lazy, Suspense, useRef, useState } from 'react';
-import { Helmet } from 'react-helmet';
 import { useLocation } from 'react-router-dom';
 import bgMusic from '/sounds/bg-music2.mp3';
 import DragonTrail from '../dragon/DragonTrail';
 import SiteNav from '../site/SiteNav';
-import { useGo } from '../site/nav';
+import { useGo, siteHref } from '../site/nav';
 import SiteFooter from '../site/SiteFooter';
 import { Countdown, SakuraBranch } from '../site/Ornaments';
 import { CentralEventsGrid, Committee, SchoolsPath } from '../site/Sections';
@@ -32,10 +32,10 @@ export default function Home() {
 
   return (
     <>
-      <Helmet>
+      <PageMetadata>
         <title>SUPRAGNA 2K27 | 19 & 20 February 2027 | Siddhartha Academy of Higher Education</title>
         <meta name="description" content="SUPRAGNA 2K27, the central-level festival of Siddhartha Academy of Higher Education, Vijayawada. 19 & 20 February 2027. Seven central events and competitions across five schools." />
-      </Helmet>
+      </PageMetadata>
       {intro && (
         <Suspense fallback={<div className="page-loading" role="status">SUPRAGNA 2K27</div>}>
           <Intro onEnter={() => { introDone = true; toggleMusic(true); }} onDone={() => setIntro(false)} />
@@ -56,7 +56,7 @@ export default function Home() {
           <div className="wrap h-hero-in" data-enter>
             <p className="eyebrow">Siddhartha Academy of Higher Education presents</p>
             <h1 className="h-crest">
-              <img src="/images/supragna_logo_clean.webp" width={1024} height={407} alt="SUPRAGNA 2K27" fetchPriority="high" />
+              <img src="/images/japanese-v2/logo.webp" width={1774} height={887} alt="SUPRAGNA 2K27" fetchPriority="high" />
             </h1>
             <div className="h-date">
               <span>19<sup>th</sup> &amp; 20<sup>th</sup> February 2027</span>
@@ -64,8 +64,8 @@ export default function Home() {
             </div>
             <Countdown to={FEST.startsAt} />
             <div className="h-actions">
-              <a className="btn" href="/register" onClick={go('/register')}>Register now <span className="arrow" aria-hidden="true">→</span></a>
-              <a className="btn ghost" href="/events" onClick={go('/events')}>See all events</a>
+              <a className="btn" href={siteHref('/register')} onClick={go('/register')}>Register now <span className="arrow" aria-hidden="true">→</span></a>
+              <a className="btn ghost" href={siteHref('/events')} onClick={go('/events')}>See all events</a>
             </div>
           </div>
           <span className="h-scroll fineprint" aria-hidden="true">Scroll · follow the dragon</span>
@@ -82,7 +82,7 @@ export default function Home() {
             <div>
               <p className="lede">
                 SUPRAGNA 2K27 is the central-level festival of {FEST.institution} ({FEST.institutionNote}).
-                For two days the whole campus competes: seven central events open to everyone, and a full slate of
+                For two days the whole campus competes: seven central events with event-specific eligibility, and a full slate of
                 competitions run by each of the five schools.
               </p>
               <dl className="h-stats">
@@ -98,7 +98,7 @@ export default function Home() {
         <section className="sp-section h-central" aria-labelledby="central-h">
           <div className="wrap">
             <div className="sec-head">
-              <span className="eyebrow">祭 · Open to every school</span>
+              <span className="eyebrow">祭 · Central competitions</span>
               <h2 id="central-h" className="h-lg">Central <span className="gold">events</span></h2>
             </div>
             <CentralEventsGrid />
@@ -119,7 +119,7 @@ export default function Home() {
 
         {/* FEES */}
         <section className="sp-section h-fees" aria-labelledby="fees-h">
-          <span className="h-anchor h-anchor-r" data-dragon="8" data-dragon-coil aria-hidden="true" />
+          <span className="h-anchor h-anchor-r" data-dragon="8" aria-hidden="true" />
           <div className="wrap h-fees-grid">
             <div className="sec-head">
               <span className="eyebrow">登 · Registration</span>
@@ -131,7 +131,7 @@ export default function Home() {
                 <div key={f.id} className="frame fee">
                   <span className="fineprint">For {f.label.toLowerCase()}</span>
                   <p className="fee-price"><small>Rs.</small>{f.price}<small>/-</small></p>
-                  <a className="btn" href={`/register?pass=${f.id}`} onClick={go(`/register?pass=${f.id}`)}>Get the {f.label.toLowerCase()} pass</a>
+                  <a className="btn" href={siteHref(`/register?pass=${f.id}`)} onClick={go(`/register?pass=${f.id}`)}>Get the {f.label.toLowerCase()} pass</a>
                 </div>
               ))}
             </div>

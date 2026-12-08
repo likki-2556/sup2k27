@@ -1,3 +1,4 @@
+import type { archiveEvents } from "../../../../utils/supragna2k27Data";
 import { motion, AnimatePresence } from "framer-motion";
 import styles from "../Eventspage.module.scss";
 import EventImage from "../ImagePreloader/ImagePreloader";
@@ -5,7 +6,7 @@ import Right from "/svgs/events/Next1.svg";
 import Location from "/svgs/events/location.svg";
 
 interface MobileEventsProps {
-  events: any[];
+  events: (typeof archiveEvents)[number][];
   currentIndex: number;
   handleNext: () => void;
   handlePrev: () => void;

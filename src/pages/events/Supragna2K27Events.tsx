@@ -1,6 +1,6 @@
+import PageMetadata from '../../site/PageMetadata';
 import React, { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
-import { Helmet } from "react-helmet";
 import gsap from "gsap";
 import styles from "./Events.module.scss";
 
@@ -28,7 +28,7 @@ import Star2 from "/svgs/events/star.svg";
 import BackButton from "../components/backButton/BackButton";
 import BreadCrumb from "../components/breadCrumb/BreadCrumb";
 import FlyingIcons from "./components/FlyingIcons/FlyingIcons";
-import { navContext } from "../../App";
+import { navContext } from "../../navigationContext";
 
 import {
   schoolsData,
@@ -136,10 +136,11 @@ const Supragna2K27Events: React.FC = () => {
   useEffect(() => {
     if (!canHover || !showFan) return;
 
+    const tweens = hoverTweens.current;
     imageRefs.current.forEach((img, i) => {
       if (!img) return;
 
-      hoverTweens.current[i] = gsap.to(img, {
+      tweens[i] = gsap.to(img, {
         scale: 1.05,
         filter: "saturate(1.5) drop-shadow(0 0 25px rgba(242, 221, 124, 0.6))",
         duration: 0.25,
@@ -150,7 +151,7 @@ const Supragna2K27Events: React.FC = () => {
     });
 
     return () => {
-      hoverTweens.current.forEach((t) => t?.kill());
+      tweens.forEach((t) => t?.kill());
     };
   }, [canHover, showFan]);
 
@@ -349,7 +350,7 @@ const Supragna2K27Events: React.FC = () => {
       ref={eventContainerRef}
       style={{ backgroundImage: `url("${EventBack}")` }}
     >
-      <Helmet>
+      <PageMetadata>
         <title>
           {selectedDept
             ? `${selectedDept.name} | ${selectedSchool?.name || "Events"} | SUPRAGNA2K27`
@@ -362,7 +363,7 @@ const Supragna2K27Events: React.FC = () => {
           content="Explore the premier schools and departments at SUPRAGNA2K27 national festival: Engineering, Science, Management, Commerce, and Law."
         />
         <link rel="canonical" href="https://supragna2k27.in/events" />
-      </Helmet>
+      </PageMetadata>
 
       <BreadCrumb data={breadcrumbJsonLd} />
 

@@ -28,8 +28,14 @@ export class Path {
   at(s: number): Pt {
     const a = this.acc, n = a.length;
     if (n === 0) return { x: 0, y: 0 };
-    if (s <= 0) return this.pts[0];
-    if (s >= this.length) return this.pts[n - 1];
+    if (s <= 0 || s >= this.length) {
+      const start = s <= 0;
+      const p = this.pts[start ? 0 : n - 1], q = this.pts[start ? 1 : n - 2] ?? p;
+      const dx = start ? q.x - p.x : p.x - q.x;
+      const dy = start ? q.y - p.y : p.y - q.y;
+      const length = Math.hypot(dx, dy) || 1, distance = start ? s : s - this.length;
+      return { x: p.x + dx / length * distance, y: p.y + dy / length * distance };
+    }
     let lo = 0, hi = n - 1;
     while (hi - lo > 1) { const m = (lo + hi) >> 1; if (a[m] < s) lo = m; else hi = m; }
     const u = (s - a[lo]) / (a[hi] - a[lo] || 1);
@@ -43,7 +49,32 @@ export class Path {
     for (let i = 0; i <= count; i++) out.push(this.at(s0 + ((s1 - s0) * i) / count));
     return out;
   }
+
+  /** Round corners in route space so the same bend travels from head to tail. */
+  glide(s0: number, s1: number, step: number, radius: number): Pt[] {
+    const count = Math.max(8, Math.ceil((s1 - s0) / step));
+    return Array.from({ length: count + 1 }, (_, i) => {
+      const distance = s0 + (s1 - s0) * i / count;
+      const near = this.at(distance - radius * 0.5);
+      const far = this.at(distance + radius * 0.5);
+      const before = this.at(distance - radius);
+      const after = this.at(distance + radius);
+      const center = this.at(distance);
+      return {
+        x: (before.x + 4 * near.x + 6 * center.x + 4 * far.x + after.x) / 16,
+        y: (before.y + 4 * near.y + 6 * center.y + 4 * far.y + after.y) / 16,
+      };
+    });
+  }
 }
 
 /** Arc length at control point i (each segment holds `perSeg` samples). */
 export const ctrlLength = (path: Path, i: number, perSeg = 24) => path.acc[Math.min(i * perSeg, path.acc.length - 1)] ?? 0;
+
+/** Preserve a little follow-through without letting the pose lag a viewport behind. */
+export function followScroll(current: number, target: number, dt: number, width: number) {
+  if (!Number.isFinite(current)) return target;
+  const limit = width * 0.45;
+  const remaining = (current - target) * Math.exp(-dt * 11);
+  return target + Math.max(-limit, Math.min(limit, remaining));
+}

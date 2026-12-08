@@ -1,8 +1,8 @@
-import { Helmet } from 'react-helmet';
+import PageMetadata from '../site/PageMetadata';
 import PageShell from '../site/PageShell';
 import DragonTrail from '../dragon/DragonTrail';
 import { CentralEventsGrid } from '../site/Sections';
-import { useGo } from '../site/nav';
+import { useGo, siteHref } from '../site/nav';
 import { SCHOOLS } from '../data/festival';
 import { schoolsConfigMap } from '../data/schoolsData';
 import './events.css';
@@ -15,16 +15,16 @@ export default function EventsHub() {
       kanji="祭"
       eyebrow="19 & 20 February 2027"
       title={<>Events <span className="gold">&amp; competitions</span></>}
-      lede="Seven central events open to every student, and competitions run by each of the five schools. One pass covers all of them."
+      lede="Seven central events and competitions run by each of the five schools. Check each event’s eligibility and rules before registering."
     >
-      <Helmet><title>Events & Competitions | SUPRAGNA 2K27</title></Helmet>
+      <PageMetadata><title>Events & Competitions | SUPRAGNA 2K27</title></PageMetadata>
       <DragonTrail />
       <span className="ev-anchor" data-dragon="0" aria-hidden="true" />
       <section className="sp-section ev-central" aria-labelledby="ev-central-h">
         <div className="wrap">
           <div className="sec-head">
             <span className="eyebrow">Central events</span>
-            <h2 id="ev-central-h" className="h-lg">Open to <span className="gold">every school</span></h2>
+            <h2 id="ev-central-h" className="h-lg">Central <span className="gold">competitions</span></h2>
           </div>
           <CentralEventsGrid />
         </div>
@@ -42,7 +42,7 @@ export default function EventsHub() {
               const count = cfg.departments.reduce((n, d) => n + d.events.length, 0);
               return (
                 <li key={s.id} className={i % 2 ? 'is-right' : undefined}>
-                  <a className="medallion" href={s.route} onClick={go(s.route)} data-dragon={1 + i} tabIndex={-1} aria-hidden="true">
+                  <a className="medallion" href={siteHref(s.route)} onClick={go(s.route)} data-dragon={1 + i} tabIndex={-1} aria-hidden="true">
                     <span className="kanji">{s.kanji}</span>
                     <small>School of</small>
                     <b>{s.name}</b>
@@ -51,7 +51,7 @@ export default function EventsHub() {
                     <h3 className="h-md">School of {s.name}</h3>
                     <p className="fineprint">{cfg.departments.length} {cfg.departments.length === 1 ? 'department' : 'departments'} · {count} competitions</p>
                     <p className="ev-depts">{cfg.departments.map(d => d.code).join(' · ')}</p>
-                    <a className="btn ghost" href={s.route} onClick={go(s.route)}>Open {s.name} <span className="arrow" aria-hidden="true">→</span></a>
+                    <a className="btn ghost" href={siteHref(s.route)} onClick={go(s.route)}>Open {s.name} <span className="arrow" aria-hidden="true">→</span></a>
                   </div>
                 </li>
               );
