@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { Locomotion, livingStroke } from './locomotion.ts';
+import { boundedSpine } from './boundedSpine.ts';
+import { fixedLengthSpine, scrollBodyLength, SCROLL_SWIM_PERIOD } from './spineLength.ts';
 
 export const RYU = { tail: -0.949386, neck: 0.64, width: 0.12, lengthScale: 1.2, crimsonSize: 0.78 };
 export type RigPoint = { x: number; y: number; z: number };
@@ -37,6 +40,15 @@ export function usableSpine(points: readonly RigPoint[], width?: number) {
 export class RyuPose {
   private mixer: THREE.AnimationMixer;
   private spine: { bone: THREE.Bone; rest: THREE.Matrix4; z: number; sourceInverse?: THREE.Matrix4 }[] = [];
+
+  private headFirst: typeof this.spine = [];
+  private scrollFrames = new Map<THREE.Bone, { position: THREE.Vector3; normal: THREE.Vector3; side: THREE.Vector3; tangent: THREE.Vector3 }>();
+  private profileAngles = new Map<number, number>();
+  private transport = new THREE.Quaternion();
+  private previousNormal = new THREE.Vector3();
+  private previousTangent = new THREE.Vector3();
+  private desiredNormal = new THREE.Vector3();
+  private rollCross = new THREE.Vector3();
   private native = false;
   private redDragon = false;
   private jaw?: THREE.Bone;
@@ -50,6 +62,7 @@ export class RyuPose {
   private curve = new THREE.CatmullRomCurve3();
   private scale = 1;
   private time = 0;
+  private locomotion = new Locomotion();
   private frame = new THREE.Matrix4();
   private inverse = new THREE.Matrix4();
   private tangent = new THREE.Vector3();
@@ -137,6 +150,10 @@ export class RyuPose {
         this.spine[i].sourceInverse = new THREE.Matrix4().makeBasis(side, normal, tangent).setPosition(positions[i]).invert();
       }
     }
+    if (this.redDragon) {
+      this.headFirst = [...this.spine].sort((a, b) => b.z - a.z);
+      for (const item of this.headFirst) this.scrollFrames.set(item.bone, { position: new THREE.Vector3(), normal: new THREE.Vector3(), side: new THREE.Vector3(), tangent: new THREE.Vector3() });
+    }
     const inverseHead = this.head.matrixWorld.clone().invert();
     if (this.native) this.jawAxis.set(0, 0, -1).transformDirection(this.jaw.matrixWorld.clone().invert());
     if (this.redDragon) {
@@ -151,12 +168,14 @@ export class RyuPose {
     for (const clip of clips) this.mixer.clipAction(clip).play();
   }
 
-  update(points: RigPoint[], width: number, dt: number, reduced: boolean, flight = false, profileStart?: number) {
+  update(points: RigPoint[], width: number, dt: number, reduced: boolean, flight = false, profileStart?: number, travelSpeed?: number) {
     if (!usableSpine(points, width)) return;
     const displaySize = this.native || this.redDragon ? RYU.crimsonSize : 1;
     this.scale = width * displaySize / (this.native || this.redDragon ? 0.14 : RYU.width);
     if (!reduced) this.time += dt;
-    const swimClock = this.time * Math.PI * 2 / (flight ? 1.4 : 2.85);
+    const living = this.redDragon && !flight && travelSpeed !== undefined;
+    if (living) this.locomotion.update(travelSpeed, dt, reduced);
+    const swimClock = living ? this.locomotion.clock : this.time * Math.PI * 2 / (flight ? 1.4 : SCROLL_SWIM_PERIOD);
     this.mixer.setTime(this.time);
     if (this.native && flight && !reduced) {
       for (let i = 0; i < this.tailPlumes.length; i++) {
@@ -171,11 +190,14 @@ export class RyuPose {
       this.jawRotation.setFromAxisAngle(this.jawAxis, opening);
       this.jaw.quaternion.copy(this.jawRest).multiply(this.jawRotation);
       for (const joint of this.detailJoints) {
-        const amplitude = reduced ? 0 : joint.strength * (flight ? 1.25 : 0.85);
+        const effort = this.locomotion.effort;
+        const amplitude = reduced ? 0 : joint.strength * (flight ? 1.25 : living ? .45 + effort * .65 : .85);
         const phase = swimPhase(swimClock, joint.station) - joint.delay;
-        const stroke = joint.toe ? (0.5 - 0.5 * Math.cos(phase)) ** 1.45
+        const stroke = living ? livingStroke(phase, joint.toe) : joint.toe ? (0.5 - 0.5 * Math.cos(phase)) ** 1.45
           : Math.sin(phase) + 0.16 * Math.sin(phase * 2 - 0.65);
-        this.detailRotation.setFromAxisAngle(joint.axis, amplitude * stroke);
+        // During travel the paws draw in rather than windmilling through an identical loop.
+        const tuck = living && joint.bone.name !== 'Head' && !joint.toe ? effort * .06 : 0;
+        this.detailRotation.setFromAxisAngle(joint.axis, amplitude * stroke + tuck);
         joint.bone.quaternion.copy(joint.rest).multiply(this.detailRotation);
       }
     } else if (flight && this.jaw) {
@@ -184,6 +206,9 @@ export class RyuPose {
       else this.jaw.quaternion.multiply(this.jawRotation);
     }
     this.curve.points = points.map(p => new THREE.Vector3(p.x, -p.y, p.z));
+    if (this.redDragon && !flight) {
+      this.curve.points = fixedLengthSpine(this.curve.points, scrollBodyLength(width)).map(point => new THREE.Vector3(point.x, point.y, point.z));
+    }
     this.curve.curveType = 'centripetal';
     this.curve.updateArcLengths();
     if (!reduced) {
@@ -196,7 +221,7 @@ export class RyuPose {
         const lateral = new THREE.Vector3(-tangent.y, tangent.x, 0).normalize();
         if (this.redDragon) {
           const phase = swimPhase(swimClock, u);
-          const amplitude = width * swimAmplitude(u) * (flight ? 1.04 : 0.79) * (1 - turnProfile(profileStart, u) * 0.32);
+          const amplitude = width * swimAmplitude(u) * (flight ? 1.04 : 0.79 * (living ? this.locomotion.strength(u) : 1)) * (1 - turnProfile(profileStart, u) * 0.32);
           // Put the depth stroke a quarter cycle behind the lateral stroke.
           point.z += Math.cos(phase) * amplitude * 0.30;
           return point.addScaledVector(lateral, Math.sin(phase) * amplitude);
@@ -210,25 +235,67 @@ export class RyuPose {
       });
       this.curve.points = animated;
     }
+    if (this.redDragon && !flight) {
+      const length = scrollBodyLength(width);
+      // Position and orientation must share the same broad centreline.
+      // Rotating joints away from their positional tangent sheared the skin.
+      this.curve.points = boundedSpine(fixedLengthSpine(this.curve.points, length), length, width);
+    }
     const evenlySampled = this.redDragon && !reduced;
     if (!evenlySampled) this.curve.updateArcLengths();
     this.curve.getPoint(1, this.routeHead);
     this.actor.updateMatrixWorld(true);
+    if (this.redDragon && !flight) {
+      // Transport one frame down the chain instead of independently rolling each joint.
+      // This prevents a camera-facing correction from turning adjacent skin sections inside out.
+      for (const [index, item] of this.headFirst.entries()) {
+        const u = THREE.MathUtils.clamp((item.z - RYU.tail) / (RYU.neck - RYU.tail), 0, 1);
+        const profile = turnProfile(profileStart, u);
+        this.basis(u, evenlySampled, profile, true);
+        if (evenlySampled) this.normal.applyAxisAngle(this.tangent, -Math.cos(swimPhase(swimClock, u)) * swimAmplitude(u) * .18 * (1 - profile * .55));
+        if (!index && !reduced && dt > 0) {
+          const previous = this.scrollFrames.get(item.bone)!;
+          if (previous.normal.lengthSq() > .5) {
+            this.desiredNormal.copy(this.normal);
+            this.transport.setFromUnitVectors(previous.tangent, this.tangent);
+            this.normal.copy(previous.normal).applyQuaternion(this.transport).normalize();
+            this.rollCross.crossVectors(this.normal, this.desiredNormal);
+            const roll = Math.atan2(this.tangent.dot(this.rollCross), this.normal.dot(this.desiredNormal));
+            this.normal.applyAxisAngle(this.tangent, THREE.MathUtils.clamp(roll, -dt * 2.4, dt * 2.4));
+          }
+        }
+        if (index) {
+          this.transport.setFromUnitVectors(this.previousTangent, this.tangent);
+          this.normal.copy(this.previousNormal).applyQuaternion(this.transport).normalize();
+        }
+        this.side.crossVectors(this.normal, this.tangent).normalize();
+        const cached = this.scrollFrames.get(item.bone)!;
+        cached.position.copy(this.position); cached.normal.copy(this.normal);
+        cached.side.copy(this.side); cached.tangent.copy(this.tangent);
+        this.previousNormal.copy(this.normal); this.previousTangent.copy(this.tangent);
+      }
+    }
     for (const item of this.spine) {
       const u = THREE.MathUtils.clamp((item.z - RYU.tail) / (RYU.neck - RYU.tail), 0, 1);
       // Contract the complete silhouette, rather than trimming a curved route
       // and pulling the curled plume towards the face. Keep the head anchored.
       const profile = turnProfile(profileStart, u);
-      this.basis(u, evenlySampled, profile);
-      if (evenlySampled) {
-        const phase = swimPhase(swimClock, u);
-        this.normal.applyAxisAngle(this.tangent, -Math.cos(phase) * swimAmplitude(u) * 0.18 * (1 - profile * 0.55));
-        this.side.crossVectors(this.normal, this.tangent).normalize();
+      const cached = this.redDragon && !flight ? this.scrollFrames.get(item.bone) : undefined;
+      if (cached) {
+        this.position.copy(cached.position); this.normal.copy(cached.normal);
+        this.side.copy(cached.side); this.tangent.copy(cached.tangent);
+      } else {
+        this.basis(u, evenlySampled, profile);
+        if (evenlySampled) {
+          const phase = swimPhase(swimClock, u);
+          this.normal.applyAxisAngle(this.tangent, -Math.cos(phase) * swimAmplitude(u) * 0.18 * (1 - profile * 0.55));
+          this.side.crossVectors(this.normal, this.tangent).normalize();
+        }
       }
       this.position.lerp(this.routeHead, 1 - displaySize);
       // Small radial expansion produces breathing without changing spine length.
       const breathStrength = this.redDragon ? 0.026 * Math.exp(-((u - 0.86) ** 2) / 0.035) : 0.012;
-      const breath = reduced ? 1 : 1 + breathStrength * Math.sin(this.time * Math.PI * 2 / 3.75 + u * 0.7);
+      const breath = reduced ? 1 : 1 + breathStrength * Math.sin(this.time * Math.PI * 2 / (living ? 4.6 : 3.75) + u * 0.7);
       this.side.multiplyScalar(this.scale * breath);
       this.normal.multiplyScalar(this.scale * breath);
       this.tangent.multiplyScalar(this.scale);
@@ -253,7 +320,7 @@ export class RyuPose {
     this.mouthDirection.copy(this.forwardLocal).transformDirection(this.head!.matrixWorld);
   }
 
-  private basis(u: number, evenlySampled: boolean, profile: number) {
+  private basis(u: number, evenlySampled: boolean, profile: number, stableProfile = false) {
     if (evenlySampled) {
       // The wave was sampled at equal distances on the route. Keeping those
       // samples fixed prevents the paws and spine from sliding along each bend.
@@ -288,7 +355,15 @@ export class RyuPose {
         // This descent follows a left-hand turn in the screen plane. Keep
         // the belly and back in profile instead of rolling toward the camera.
         this.profileNormal.set(hy, -hx, 0);
-        this.normal.lerp(this.profileNormal, profile).normalize();
+        if (stableProfile) {
+          // Rotate through opposing directions instead of interpolating through a zero-length normal.
+          this.rollCross.crossVectors(this.normal, this.profileNormal);
+          let angle = Math.atan2(this.tangent.dot(this.rollCross), this.normal.dot(this.profileNormal));
+          const previous = this.profileAngles.get(u) ?? angle;
+          angle += Math.round((previous - angle) / (Math.PI * 2)) * Math.PI * 2;
+          this.profileAngles.set(u, angle);
+          this.normal.applyAxisAngle(this.tangent, angle * profile);
+        } else this.normal.lerp(this.profileNormal, profile).normalize();
       }
     }
     this.side.crossVectors(this.normal, this.tangent).normalize();

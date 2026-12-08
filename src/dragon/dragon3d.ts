@@ -4,6 +4,8 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RYU, RyuPose, usableSpine, type RigPoint } from './rigPose';
+import { scrollBodyLength } from './spineLength';
+import { FrameBudget } from './frameBudget';
 import type { Mouth } from './draw';
 
 export type P3 = RigPoint;
@@ -12,16 +14,20 @@ let model: Promise<GLTF> | undefined;
 /** Red Chinese Dragon with its Blender skin and hair animation. */
 export function loadDragon() {
   return model ??= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-    .loadAsync(`${import.meta.env.BASE_URL}models/red-chinese-dragon.glb?v=face-6`)
+    .loadAsync(`${import.meta.env.BASE_URL}models/red-chinese-dragon.glb?v=compact-7`)
     .then(gltf => { gltf.scene.updateMatrixWorld(true); return gltf; })
     .catch(error => { model = undefined; throw error; });
 }
 export const headReach = (width: number) => width * 3;
 
 export class Dragon3D {
-  static for(canvas: HTMLCanvasElement) {
+  static tryFor(canvas: HTMLCanvasElement) {
+    try { return Dragon3D.for(canvas); }
+    catch { canvas.dataset.dragonState = 'unavailable'; return null; }
+  }
+  static for(canvas: HTMLCanvasElement, loadModel = true) {
     let dragon = instances.get(canvas);
-    if (!dragon) instances.set(canvas, dragon = new Dragon3D(canvas));
+    if (!dragon) instances.set(canvas, dragon = new Dragon3D(canvas, loadModel));
     return dragon;
   }
   readonly renderer: THREE.WebGLRenderer;
@@ -35,15 +41,40 @@ export class Dragon3D {
   private width = 40;
   private flight = false;
   private profileStart?: number;
+  private travelSpeed?: number;
+  private budget = new FrameBudget();
+  private phone = false;
+  private requestedDpr = 1;
+  private appliedDpr = 0;
   private vw = 1;
   private vh = 1;
   private disposed = false;
   private lastFrame = performance.now();
   private reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   private environment: THREE.WebGLRenderTarget;
+  private contextLost = false;
+  private renderedVisible = false;
+  private motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  private onMotionChange = () => { this.reduced = this.motionQuery.matches; };
+  private onContextLost = (event: Event) => {
+    event.preventDefault(); this.contextLost = true;
+    this.renderer.domElement.dataset.dragonState = 'lost';
+    this.renderer.domElement.style.visibility = 'hidden';
+    this.renderer.domElement.dispatchEvent(new Event('dragonerror'));
+  };
+  private onContextRestored = () => {
+    this.contextLost = false; this.lastFrame = performance.now();
+    this.renderer.domElement.dataset.dragonState = this.ready ? 'ready' : 'loading';
+    this.renderer.domElement.style.visibility = '';
+    this.renderer.domElement.dispatchEvent(new Event('dragonready'));
+  };
 
-  constructor(canvas: HTMLCanvasElement) {
+  constructor(canvas: HTMLCanvasElement, loadModel = true) {
+    canvas.dataset.dragonState = 'loading';
     this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+    canvas.addEventListener('webglcontextlost', this.onContextLost);
+    canvas.addEventListener('webglcontextrestored', this.onContextRestored);
+    this.motionQuery.addEventListener('change', this.onMotionChange);
     this.renderer.setClearColor(0, 0);
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     const pmrem = new THREE.PMREMGenerator(this.renderer), room = new RoomEnvironment();
@@ -56,30 +87,36 @@ export class Dragon3D {
     key.position.set(-0.5, 1, 2); this.scene.add(key);
     const fill = new THREE.DirectionalLight(0xffffff, 0.7);
     fill.position.set(1, -0.3, 1); this.scene.add(fill);
-    void loadDragon().then(source => {
+    if (loadModel) void loadDragon().then(source => {
       if (this.disposed) return;
       this.actor = clone(source.scene);
       this.actor.traverse(node => { if (node instanceof THREE.Mesh) node.frustumCulled = false; });
       this.scene.add(this.actor);
       this.pose = new RyuPose(this.actor, source.animations);
       this.ready = true;
-    }).catch(error => console.error('The rigged dragon could not load.', error));
+      canvas.dataset.dragonState = 'ready';
+      canvas.dispatchEvent(new Event('dragonready'));
+    }).catch(() => { canvas.dataset.dragonState = 'failed'; canvas.dispatchEvent(new Event('dragonerror')); });
   }
-  // Longer spine spacing restores the original sweeping silhouette without enlarging the skull again.
-  lengthFor(width: number) { return width * (RYU.neck - RYU.tail) / RYU.width * RYU.lengthScale; }
+  // Scrolling uses the current model proportions; the authored transition retains its existing spacing.
+  lengthFor(width: number, scrolling = false) { return scrolling ? scrollBodyLength(width) : width * (RYU.neck - RYU.tail) / RYU.width * RYU.lengthScale; }
   jawOpen() { return this.pose?.jawOpen(this.reduced) ?? 0.18; }
   resize(width: number, height: number, dpr: number) {
     if (![width, height].every(value => Number.isFinite(value) && value > 0)) return;
     if (!Number.isFinite(dpr) || dpr <= 0) dpr = 1;
-    this.vw = width; this.vh = height;
-    this.renderer.setPixelRatio(dpr); this.renderer.setSize(width, height, false);
+    this.phone = width <= 760 || (window.matchMedia('(pointer: coarse)').matches && Math.min(width, height) <= 760);
+    this.requestedDpr = dpr;
+    const ratio = this.phone ? Math.min(dpr, this.budget.ratio) : dpr;
+    if (this.vw === width && this.vh === height && this.appliedDpr === ratio) return;
+    this.vw = width; this.vh = height; this.appliedDpr = ratio;
+    this.renderer.setPixelRatio(ratio); this.renderer.setSize(width, height, false);
     const distance = height / 2 / Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     this.camera.aspect = width / height;
     this.camera.position.set(width / 2, -height / 2, distance);
     this.camera.near = distance * 0.05; this.camera.far = distance * 4;
     this.camera.lookAt(width / 2, -height / 2, 0); this.camera.updateProjectionMatrix();
   }
-  setSpine(points: P3[], bodyWidth?: number, profileStart?: number) {
+  setSpine(points: P3[], bodyWidth?: number, profileStart?: number, travelSpeed?: number) {
     if (!usableSpine(points, bodyWidth)) {
       this.visible = false;
       this.points = [];
@@ -88,6 +125,7 @@ export class Dragon3D {
     this.visible = points.length > 1;
     this.points = points;
     this.profileStart = profileStart;
+    this.travelSpeed = travelSpeed;
     this.flight = bodyWidth === undefined;
     if (bodyWidth !== undefined) this.width = bodyWidth;
     else {
@@ -106,17 +144,31 @@ export class Dragon3D {
     return { x, y, dir: Math.atan2((1 - ahead.y) * this.vh / 2 - y, (ahead.x + 1) * this.vw / 2 - x), k: this.width * RYU.crimsonSize / 40 };
   }
   render() {
-    const now = performance.now(), dt = Math.min(0.1, (now - this.lastFrame) / 1000);
+    if (this.disposed || this.contextLost || document.hidden) return;
+    if (!this.ready || !this.visible || this.points.length < 2) {
+      if (this.renderedVisible) this.renderer.clear();
+      this.renderedVisible = false;
+      this.budget.reset();
+      return;
+    }
+    const now = performance.now();
+    if (this.renderedVisible && !this.budget.take(now, this.phone)) return;
+    if (this.phone && this.appliedDpr !== Math.min(this.requestedDpr, this.budget.ratio)) this.resize(this.vw, this.vh, this.requestedDpr);
+    const dt = Math.min(0.1, (now - this.lastFrame) / 1000);
     this.lastFrame = now;
     if (this.actor) this.actor.visible = this.visible && this.points.length > 1;
-    if (this.visible && this.points.length > 1) this.pose?.update(this.points, this.width, dt, this.reduced, this.flight, this.profileStart);
+    if (this.visible && this.points.length > 1) this.pose?.update(this.points, this.width, dt, this.reduced, this.flight, this.profileStart, this.travelSpeed);
     this.renderer.render(this.scene, this.camera);
+    this.renderedVisible = true;
   }
   release() {
     const canvas = this.renderer.domElement;
     setTimeout(() => {
       if (canvas.isConnected) return;
       this.disposed = true; instances.delete(canvas); this.pose?.dispose();
+      canvas.removeEventListener('webglcontextlost', this.onContextLost);
+      canvas.removeEventListener('webglcontextrestored', this.onContextRestored);
+      this.motionQuery.removeEventListener('change', this.onMotionChange);
       this.actor?.traverse(node => { if (node instanceof THREE.SkinnedMesh) node.skeleton.dispose(); });
       // Geometry, materials and source textures remain shared between routes.
       this.environment.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss();
