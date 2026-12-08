@@ -7,14 +7,16 @@ import { FEES } from '../../data/festival';
 import { SPONSOR_PHONE } from '../../data/payment';
 import { registrationContext } from '../../data/registrationContext';
 import { BankDetails, UpiCard } from './PayCard';
+import oneDayQr from './campx-one-day.jpg';
+import twoDaysQr from './campx-two-days.jpg';
 import './register.css';
 
 type PassId = (typeof FEES)[number]['id'];
 
 const CAMPX_REGISTRATION = {
-  '1-day': 'https://vrsec.campx.in/sahe/events/public/register/b-HCbDtPbE',
-  '2-days': 'https://vrsec.campx.in/sahe/events/public/register/c-xjQ0g6TR',
-} satisfies Record<PassId, string>;
+  '1-day': { url: 'https://vrsec.campx.in/sahe/events/public/register/b-HCbDtPbE', qr: oneDayQr },
+  '2-days': { url: 'https://vrsec.campx.in/sahe/events/public/register/c-xjQ0g6TR', qr: twoDaysQr },
+} satisfies Record<PassId, { url: string; qr: string }>;
 
 export default function Registration() {
   const { search } = useLocation();
@@ -28,12 +30,13 @@ export default function Registration() {
     <div className="wrap rg-main">
       {context.name && <p className="fineprint">Event of interest: <strong>{context.name}</strong>. Check the event’s eligibility and rules before registering.</p>}
       {context.invalid && <p className="rg-err" role="alert">The event link is not recognised. You can still choose a festival pass.</p>}
-      <p className="fineprint">Choose a pass to register and pay on CampX.</p>
+      <p className="fineprint">Choose a pass or scan its QR code to register and pay on CampX.</p>
       <div className="rg-pass">
         {FEES.map(fee => (
-          <a key={fee.id} className={params.get('pass') === fee.id ? 'rg-opt is-on' : 'rg-opt'} href={CAMPX_REGISTRATION[fee.id]}>
+          <a key={fee.id} className={params.get('pass') === fee.id ? 'rg-opt is-on' : 'rg-opt'} href={CAMPX_REGISTRATION[fee.id].url}>
             <span className="rg-opt-label">{fee.label}</span>
             <span className="rg-opt-price">₹{fee.price}</span>
+            <img className="rg-campx-qr" src={CAMPX_REGISTRATION[fee.id].qr} width={224} height={224} alt="" />
             <span>Continue to CampX <span aria-hidden="true">→</span></span>
           </a>
         ))}

@@ -79,3 +79,10 @@
   .rg-grid { grid-template-columns: 1fr; }
   .rg-ticket { position: static; color: #000; background: #fff; border-color: #000; box-shadow: none; }
 }
+
+.rg-campx-qr {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-block: 12px;
+}
