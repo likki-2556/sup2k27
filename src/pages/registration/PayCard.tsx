@@ -41,7 +41,7 @@ export function UpiCard({ title, children, payment }: { title: string; children?
 export function BankDetails() {
   return (
     <div className="frame pay-card">
-      <span className="tag">Bank transfer</span>
+      <h3 className="tag">Sponsorship bank details</h3>
       <dl className="pay-bank">
         {BANK.map(r => (
           <div key={r.label}>
