@@ -64,13 +64,15 @@ export const BANK: { label: string; value: string; copy?: boolean }[] = [
   { label: 'Account holder', value: 'Siddhartha Academy of Higher Education', copy: true },
   { label: 'Bank', value: 'Canara Bank' },
   { label: 'Account number', value: '33672200004978', copy: true },
-  { label: 'Account type', value: 'Savings' },
+  { label: 'Account type', value: 'Savings Bank' },
   { label: 'IFSC', value: 'CNRB0013367', copy: true },
   { label: 'MICR', value: '520015027' },
   { label: 'SWIFT', value: 'CNRBINBBBFD', copy: true },
-  { label: 'Branch', value: 'VRS Engg College, Kanuru, Vijayawada 520007' },
+  { label: 'Branch address', value: 'VRS Engg College, Kanuru, Vijayawada - 520007' },
   { label: 'PAN', value: 'AABTS1271J', copy: true },
   { label: 'GSTIN', value: '37AABTS1271J4ZA', copy: true },
+  { label: 'Institution Permanent ID', value: '1-10213343' },
+  { label: 'PFMS unique code', value: 'VRSEC' },
 ];
 
 export const SPONSOR_PHONE = { display: '+91 94917 57787', tel: '+919491757787' };
