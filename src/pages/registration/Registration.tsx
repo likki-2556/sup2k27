@@ -8,6 +8,7 @@ import { SPONSOR_PHONE } from '../../data/payment';
 import { registrationContext } from '../../data/registrationContext';
 import oneDayQr from './campx-one-day.jpg';
 import twoDaysQr from './campx-two-days.jpg';
+import { BankDetails } from './PayCard';
 import './register.css';
 
 type PassId = (typeof FEES)[number]['id'];
@@ -56,6 +57,7 @@ export default function Registration() {
             <a className="btn rg-call" href={`tel:${SPONSOR_PHONE.tel}`}><FiPhone aria-hidden="true" /> Call {SPONSOR_PHONE.display}</a>
           </div>
         </div>
+        <BankDetails />
       </div>
     </div>
   );
