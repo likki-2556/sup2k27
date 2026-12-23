@@ -13,7 +13,7 @@ export default function PartnersPage({ kind }: { kind: 'sponsors' | 'media' }) {
       title={sponsors ? <>Partners <span className="gold">of the festival</span></> : <>Media <span className="gold">partners</span></>}
       lede="Partners for SUPRAGNA 2K27 will be announced here. Want your brand in front of the whole campus for two days?">
       <PageMetadata><title>{`${sponsors ? 'Sponsors' : 'Media Partners'} | SUPRAGNA 2K27`}</title></PageMetadata>
-      <section className="sp-section pt">
+      <section className={`sp-section pt${sponsors ? ' pt-sponsors' : ''}`}>
         <div className="wrap">
           {tiers.map(([label, count]) => (
             <div key={label} className="pt-tier">

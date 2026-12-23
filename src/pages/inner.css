@@ -36,6 +36,21 @@
 .pt-slot { display: grid; place-items: center; align-content: center; gap: 10px; min-height: 160px; }
 .pt-row.n1 .pt-slot { min-height: 220px; }
 .pt-slot .kanji { font-size: 44px; color: rgba(194, 22, 31, 0.45); }
+/* Widen the sponsor tiers downward while keeping every row centered. */
+@media (min-width: 1100px) {
+  .pt-sponsors .pt-tier { justify-items: center; }
+  .pt-sponsors .pt-row { margin-inline: auto; }
+  .pt-sponsors .pt-row.n1 { width: 36%; }
+  .pt-sponsors .pt-row.n3 { width: 58%; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pt-sponsors .pt-row.n5 { width: 82%; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .pt-sponsors .pt-row.n6 { width: 92%; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .pt-sponsors .pt-row.n7 { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .pt-sponsors .pt-row:not(.n1) .pt-slot { min-height: 148px; min-width: 0; }
+}
+/* Phones scroll naturally through full-width cards, without horizontal swiping. */
+@media (max-width: 600px) {
+  .pt-sponsors .pt-row[class] { grid-template-columns: 1fr; }
+}
 .pt-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; padding-top: 32px; border-top: 1px solid var(--line); }
 
 .br-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
