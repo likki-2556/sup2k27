@@ -5,6 +5,7 @@ export interface CompetitionEvent {
   category:
     | 'Flagship'
     | 'Technical'
+    | 'Non-technical'
     | 'Hackathon'
     | 'Design & Build'
     | 'Robotics / Combat'

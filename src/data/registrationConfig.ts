@@ -82,6 +82,7 @@ export const CATEGORY_FEE_MAP: Record<CompetitionEvent['category'], number> = {
   'Robotics / Combat': 350,
   'Design & Build': 250,
   Technical: 200,
+  'Non-technical': 200,
   Management: 250,
   Cultural: 200,
   Legal: 250,

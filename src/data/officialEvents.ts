@@ -88,7 +88,8 @@ const catalogue: Record<string, CompetitionEvent[]> = {
     {
       id: "ai-3",
       name: "AI Escape Room",
-      category: "Technical",
+      category: "Non-technical",
+      format: "Non-technical",
       tagline: "",
       prizePool: "To be announced",
       schedule: "19 Feb, 11:15 AM–12:15 PM",
