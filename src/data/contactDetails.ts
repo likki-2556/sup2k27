@@ -15,12 +15,12 @@ export const STUDENT_CONTACTS = [
 export const COORDINATOR_PHONES: Record<string, string> = {
   'Dr. S. Suhasini': '9866091802',
   'Dr. G. Kalyani': '8465930550',
-  'Dr. S. Jayaprakash': '9848143200',
+  'Dr. S. Jaya Prakash': '9848143200',
 };
 
 export const FINANCIAL_COORDINATOR = {
   name: 'Dr. K. Sita Kumari',
-  role: 'Associate Professor, AI',
+  role: 'Associate Professor, Dept. of AI',
 };
 
 const QUERY_NAMES = ['Teja I', 'Karthikeyan A', 'Nikhil T', 'Dinesh P'];

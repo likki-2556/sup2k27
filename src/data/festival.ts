@@ -38,14 +38,18 @@ export const COMMITTEE = {
     { name: 'Sri M. Rajayya', role: 'President, SAGTE' },
     { name: 'Sri P. Lakshmana Rao', role: 'Secretary, SAGTE' },
     { name: 'Prof. P. Venkateswara Rao', role: 'Vice Chancellor' },
-    { name: 'Dr. A. V. Ratna Prasad', role: 'Pro-Vice Chancellor' },
+    { name: 'Prof. A. V. Ratna Prasad', role: 'Pro-Vice Chancellor' },
   ],
-  convener: { name: 'Dr. M. Suneetha', role: 'Dean R&D, Technology Development · Professor & Head, AI' },
-  coConvener: { name: 'Dr. Y. Sandeep', role: 'Sr. Assistant Professor, AI' },
+  coPatrons: [
+    { name: 'Prof. M. Ravichand', role: 'Registrar, Professor & Head' },
+    { name: 'Prof. P. Panduranga Rao', role: 'Director – Infrastructure & Consultancy' },
+  ],
+  convener: { name: 'Prof. M. Suneetha', role: 'Dean, Research and Technology Development · Professor & Head, Dept. of AI' },
+  coConvener: { name: 'Dr. Y. Sandeep', role: 'Sr. Assistant Professor, Dept. of AI' },
   coordinators: [
-    { name: 'Dr. S. Suhasini', role: 'Associate Professor, AI' },
-    { name: 'Dr. G. Kalyani', role: 'Associate Professor, AI' },
-    { name: 'Dr. S. Jayaprakash', role: 'Sr. Assistant Professor, AI' },
+    { name: 'Dr. S. Suhasini', role: 'Associate Professor, Dept. of AI' },
+    { name: 'Dr. G. Kalyani', role: 'Associate Professor, Dept. of AI' },
+    { name: 'Dr. S. Jaya Prakash', role: 'Sr. Assistant Professor, Dept. of AI' },
   ],
 };
 
