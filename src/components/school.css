@@ -71,3 +71,28 @@
 .sc-central-details > .btn { justify-self: start; }
 .sc-central-details .sc-dialog-head { margin-bottom: 0; }
 @media (max-width: 540px) { .sc-contacts { grid-template-columns: 1fr; } }
+
+.event-type-group, .sc-preview-group {
+  --event-type-accent: var(--gold-hi);
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+[data-event-type="non-technical"] { --event-type-accent: var(--cream); }
+.event-type-group + .event-type-group { margin-top: 28px; }
+.event-type-group > .ce-grid { margin-top: 0; }
+.event-type-title {
+  display: block;
+  padding: 5px 10px;
+  border-inline-start: 3px solid var(--event-type-accent);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--event-type-accent);
+  font-family: var(--f-head);
+  font-size: clamp(17px, 2.4vw, 23px);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.sc-event-preview { display: grid; gap: 12px; margin: 10px 0 14px; }
+.sc-preview-group { gap: 6px; }
+.sc-preview-group .event-type-title { font-size: 15px; }
+.sc-preview-group .sc-events { margin: 0; }

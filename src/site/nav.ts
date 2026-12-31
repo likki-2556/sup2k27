@@ -13,7 +13,7 @@ export const NAV_LINKS = [
   { href: '/mediaPartners', label: 'Media Partners', kanji: '報' },
   { href: '/brochure', label: 'Brochure', kanji: '冊' },
   { href: '/contact', label: 'Contact', kanji: '便' },
-  { href: '/support', label: 'Support', kanji: '援' },
+  { href: '/support', label: 'Organising Committee', kanji: '援' },
 ];
 
 /** Internal links navigate directly; only primary navigation opts into the page transition. */

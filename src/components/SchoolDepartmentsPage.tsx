@@ -2,6 +2,7 @@ import PageMetadata from '../site/PageMetadata';
 import { useMemo, useRef, useState } from 'react';
 import type { CompetitionEvent, DepartmentItem } from '../data/engineeringDepartments';
 import type { SchoolId, SchoolPageConfig } from '../data/schoolsData';
+import { groupByEventType } from '../data/eventTypes';
 import { SCHOOLS } from '../data/festival';
 import PageShell from '../site/PageShell';
 import { useGo, siteHref } from '../site/nav';
@@ -71,8 +72,15 @@ export function SchoolDepartmentsPage({ config, onSelectEvent, onOpenRegister }:
                     <span className="sc-code">{d.code}</span>
                     <span className="h-md sc-name">{d.name}</span>
                     <span className="sc-domain">{d.domain}</span>
-                    <span className="sc-events">
-                      {d.events.map(e => <span key={e.id}>{e.name}</span>)}
+                    <span className="sc-event-preview">
+                      {groupByEventType(d.events, event => event).map(type => (
+                        <span className="sc-preview-group" key={type.id} data-event-type={type.id}>
+                          <strong className="event-type-title">{type.label}</strong>
+                          <span className="sc-events">
+                            {type.items.map(event => <span key={event.id}>{event.name}</span>)}
+                          </span>
+                        </span>
+                      ))}
                     </span>
                     <span className="ce-go">{d.events.length} competitions <span aria-hidden="true">→</span></span>
                   </button>
@@ -103,17 +111,19 @@ export function SchoolDepartmentsPage({ config, onSelectEvent, onOpenRegister }:
               <p className="lede">{dept.description}</p>
               {dept.publishedContacts && <CoordinatorContacts contacts={dept.publishedContacts} />}
             </div>
-            <ol className="sc-ev">
-              {dept.events.map((e, i) => (
-                <li key={e.id} className="frame">
-                  <div className="sc-ev-top">
-                    <span className="ce-num">{String(i + 1).padStart(2, '0')} · {e.category}</span>
-                    <h3 className="h-md">{e.name}</h3>
-                  </div>
-                  <EventDetails event={e} onRegister={() => { dlg.current?.close(); onSelectEvent?.(e, dept); }} />
-                </li>
-              ))}
-            </ol>
+            {groupByEventType(dept.events, event => event).map(type => (
+              <section className="event-type-group" key={type.id} data-event-type={type.id}>
+                <h3 className="event-type-title">{type.label}</h3>
+                <ul className="sc-ev">
+                  {type.items.map(event => (
+                    <li key={event.id} className="frame">
+                      <h4 className="h-md">{event.name}</h4>
+                      <EventDetails event={event} onRegister={() => { dlg.current?.close(); onSelectEvent?.(event, dept); }} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
           </div>
         )}
       </dialog>

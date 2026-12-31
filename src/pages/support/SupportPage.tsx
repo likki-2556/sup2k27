@@ -3,36 +3,21 @@ import { motion, useReducedMotion } from 'framer-motion';
 import PageMetadata from '../../site/PageMetadata';
 import PageShell from '../../site/PageShell';
 import { SUPPORT_STUDENT_CONTACTS, COORDINATOR_PHONES, FINANCIAL_COORDINATOR } from '../../data/contactDetails';
+import { COMMITTEE } from '../../data/festival';
 import ContactPhone from '../contact/ContactPhone';
 import './support.css';
 
 type Person = { name: string; role: string; phone?: string };
 type Group = { id: string; label: string; people: Person[]; x: number; y: number };
 
-// Names and designations from the organiser-supplied PATRONS.docx.
-// Existing finance/student contacts are retained; the document does not replace them.
 const groups: Group[] = [
-  { id: 'chief-patron', label: 'Chief Patron', x: 440, y: 440,
-    people: [{ name: 'Sri K. V. Chowdary, IRS', role: 'Chancellor' }] },
-  { id: 'patrons', label: 'Patrons', x: 1450, y: 440, people: [
-    { name: 'Sri M. Rajayya', role: 'President, SAHE' },
-    { name: 'Sri P. Lakshmana Rao', role: 'Secretary, SAHE' },
-    { name: 'Prof. P. Venkateswara Rao', role: 'Vice Chancellor' },
-    { name: 'Dr. A. V. Ratna Prasad', role: 'Pro-Vice Chancellor' },
-  ] },
-  { id: 'co-patrons', label: 'Co-patrons', x: 2450, y: 440,
-    people: [{ name: 'Dr. M. Ravichand', role: 'Registrar, Professor & Head' }] },
-  { id: 'honorary-chairperson', label: 'Honorary Chairperson', x: 440, y: 960,
-    people: [{ name: 'Dr. P. Panduranga Rao', role: 'Director – Infrastructure & Consultancy' }] },
-  { id: 'chief-convenor', label: 'Chief Convenor', x: 1450, y: 960,
-    people: [{ name: 'Dr. M. Suneetha', role: 'Dean R&D, Technology Development, Professor & Head, AI' }] },
-  { id: 'co-convenor', label: 'Co-Convenor', x: 2450, y: 960,
-    people: [{ name: 'Dr. Y. Sandeep', role: 'Senior Assistant Professor, AI' }] },
-  { id: 'central', label: 'Central Co-ordinators', x: 440, y: 1480, people: [
-    { name: 'Dr. S. Suhasini', role: 'Associate Professor, AI', phone: COORDINATOR_PHONES['Dr. S. Suhasini'] },
-    { name: 'Dr. G. Kalyani', role: 'Associate Professor, AI', phone: COORDINATOR_PHONES['Dr. G. Kalyani'] },
-    { name: 'Dr. S. Jaya Prakash', role: 'Senior Assistant Professor, AI', phone: COORDINATOR_PHONES['Dr. S. Jayaprakash'] },
-  ] },
+  { id: 'chief-patron', label: 'Chief Patron', x: 440, y: 440, people: [COMMITTEE.chiefPatron] },
+  { id: 'patrons', label: 'Patrons', x: 1450, y: 440, people: COMMITTEE.patrons },
+  { id: 'co-patrons', label: 'Co-Patrons', x: 2450, y: 440, people: COMMITTEE.coPatrons },
+  { id: 'convenor', label: 'Convenor', x: 1450, y: 960, people: [COMMITTEE.convener] },
+  { id: 'co-convenor', label: 'Co-Convenor', x: 2450, y: 960, people: [COMMITTEE.coConvener] },
+  { id: 'central', label: 'Central Coordinators', x: 440, y: 1480,
+    people: COMMITTEE.coordinators.map(person => ({ ...person, phone: COORDINATOR_PHONES[person.name] })) },
   { id: 'finance', label: 'Financial Coordinator', x: 1450, y: 1480, people: [FINANCIAL_COORDINATOR] },
   { id: 'students', label: 'Student team', x: 2450, y: 1480,
     people: SUPPORT_STUDENT_CONTACTS.map(p => ({ ...p, role: 'Student team' })) },
@@ -94,8 +79,7 @@ export default function SupportPage() {
         <div className="wrap">
           <div className="support-explorer">
             <div className="support-menu">
-              <span className="eyebrow">Directory</span>
-              <h2>Find your contact</h2>
+              <span className="eyebrow">Organising Committee</span>
               <div className="support-options" aria-label="Contact teams">
                 {groups.map((item, index) => (
                   <button type="button" key={item.id} aria-pressed={index === groupIndex}
@@ -122,7 +106,7 @@ export default function SupportPage() {
                   ))}
                   <article className="support-map-card" style={{ left: group.x, top: group.y }}>
                     <span className="support-pin" aria-hidden="true" />
-                    <p className="support-profile-group">SUPRAGNA · Directory</p>
+                    <p className="support-profile-group">SUPRAGNA · Organising Committee</p>
                     <h3>{group.label}</h3>
                     <ul className="support-map-people">
                       {group.people.map(person => (
